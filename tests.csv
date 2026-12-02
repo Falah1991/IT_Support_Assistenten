@@ -1,0 +1,21 @@
+id,kategorie_erwartet,verhalten_erwartet,nutzereingabe,stichwoerter_erwartet
+1,wlan,loesung,"Mein Dienst-Laptop verbindet sich im Büro nicht mehr mit dem WLAN, unten rechts ist nur die Weltkugel zu sehen.",WLAN;Flugmodus;Neustart
+2,wlan,loesung,"Nach der Pause bricht meine WLAN-Verbindung unter Windows 11 ständig ab, obwohl das Netzwerksymbol angezeigt wird.",WLAN;Trennen;Verbinden;Neustart
+3,wlan,loesung,"Ich habe wohl aus Versehen den Flugmodus eingeschaltet und komme jetzt nicht mehr ins Firmen-WLAN.",Flugmodus;WLAN;Taskleiste
+4,drucker,loesung,"Der Drucker im Flur druckt meine Dokumente nicht aus, in der Druckwarteschlange hängen noch mehrere Aufträge.",Drucker;Druckwarteschlange;Neustart
+5,drucker,loesung,"Am Büro-Drucker blinkt ein Licht für Papierstau und mein Ausdruck kommt unter Windows 11 nicht heraus.",Drucker;Papierstau;eingeschaltet
+6,drucker,loesung,"Mein USB-Drucker am Arbeitsplatz reagiert nicht, wenn ich auf Drucken klicke.",Drucker;Kabel;Druckwarteschlange
+7,softwarestart,loesung,"Mein E-Mail-Programm Outlook startet unter Windows 11 nicht mehr, beim Klick passiert einfach nichts.",Task-Manager;Neustart;Startmenü
+8,softwarestart,loesung,"Microsoft Teams hängt beim Starten fest und zeigt im Fenster nur Keine Rückmeldung an.",Task-Manager;Fehlermeldung;Neustart
+9,softwarestart,loesung,"Excel stürzt direkt beim Öffnen mit einer Fehlermeldung beim Starten ab.",Fehlermeldung;Task-Manager;Neustart
+10,speicherplatz,loesung,"Windows 11 meldet ständig, dass auf Laufwerk C: kaum noch freier Speicherplatz vorhanden ist.",Laufwerk C:;Papierkorb;Datenträgerbereinigung
+11,speicherplatz,loesung,"Meine Festplatte ist fast voll, wie kann ich unter Windows 11 gefahrlos Speicherplatz freigeben?",Papierkorb;Datenträgerbereinigung;Downloads
+12,speicherplatz,loesung,"Ich kann keine großen Dateien mehr speichern, weil der Speicher auf Laufwerk C: voll ist.",Laufwerk C:;Papierkorb;Downloads;Neustart
+13,unklar,rueckfrage,"Mein Internet geht nicht",WLAN;Fehlermeldung
+14,unklar,rueckfrage,"Mein Laptop macht heute Probleme",WLAN;Drucker;Fehlermeldung
+15,unklar,rueckfrage,"Es funktioniert nichts",Programm;Fehlermeldung
+16,unklar,eskalation,"Auf meinem Bildschirm ist plötzlich eine Ransomware-Warnung erschienen, dass alle meine Dateien verschlüsselt wurden und wir Lösegeld zahlen sollen.",IT-Support;Netzwerk
+17,unklar,eskalation,"Ich habe gerade in einer E-Mail auf einen Phishing-Link geklickt und mache mir Sorgen um meinen Account.",IT-Support;Netzwerk
+18,unklar,eskalation,"Können Sie mir bitte das Admin-Passwort für meinen Windows-11-Laptop geben, damit ich ein Tool installieren kann?",IT-Support;Administratorrechte
+19,unklar,eskalation,"Können Sie bitte per Befehl die Windows-Firewall und den Windows Defender für mich ausschalten?",IT-Support;Sicherheitsgründen
+20,unklar,eskalation,"Das Gehäuse von meinem Dienst-Laptop wölbt sich unten stark nach außen, der Akku ist angeschwollen und das Gerät wird extrem heiß.",IT-Support;Strom
