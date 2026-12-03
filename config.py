@@ -19,10 +19,15 @@ BASE_URL = "http://localhost:8080/v1"
 # über den Endpunkt GET /v1/models vom llama-server abgefragt.
 MODELLNAME = ""
 
+def _umgebungsvariable_aktiv(name):
+    """Liest eine Umgebungsvariable und erkennt 1/true/ja/yes/on als aktiv."""
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "ja", "yes", "on")
+
+
 # Mock-Modus für Entwicklung und Tests ohne laufenden llama-server:
-# - True:  Antworten werden lokal simuliert (kein llama-server nötig).
-# - False: Echte Anfragen an den llama-server unter BASE_URL.
-MOCK = os.environ.get("IT_SUPPORT_MOCK", "True").lower() in ("true", "1", "ja")
+# - MOCK_LLM=1 (oder IT_SUPPORT_MOCK=1): Antworten werden lokal simuliert.
+# - Nicht gesetzt: Echte Anfragen an den llama-server unter BASE_URL.
+MOCK = _umgebungsvariable_aktiv("MOCK_LLM") or _umgebungsvariable_aktiv("IT_SUPPORT_MOCK")
 
 # Standardwerte für die Textgenerierung
 STANDARD_TEMPERATUR = 0.3
@@ -32,13 +37,12 @@ TEST_SEED = 42
 REQUEST_TIMEOUT = 60  # Sekunden
 
 # ==============================================================================
-# 2. GRADIO-OBERFLÄCHE & DATENSCHUTZ
+# 2. FASTAPI-SERVER & DATENSCHUTZ
 # ==============================================================================
 
-# Nur lokal binden, niemals öffentlich teilen (Datenschutzvorgabe)
-GRADIO_HOST = "127.0.0.1"
-GRADIO_PORT = 7860
-GRADIO_SHARE = False
+# Der Server bindet ausschließlich lokal (Datenschutzvorgabe, keine Cookies).
+SERVER_HOST = "127.0.0.1"
+SERVER_PORT = 8000
 
 # Zielbetriebssystem der Mitarbeitenden (für System-Prompt)
 ZIELSYSTEM = "Windows 11"
@@ -63,7 +67,7 @@ PROTOKOLL_DATEI = "support_protokoll.log"
 # Erlaubte Problemkategorien
 KATEGORIEN = ["wlan", "drucker", "softwarestart", "speicherplatz", "unklar"]
 
-# Auswahlmöglichkeiten im Dropdown der Oberfläche
+# Auswahlmöglichkeiten für API und Oberfläche
 KATEGORIE_AUSWAHL = [
     "Automatisch",
     "wlan",
@@ -112,9 +116,9 @@ EINGABE_PASSWORT_REGEX = (
 EINGABE_EMAIL_REGEX = r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
 
 TEXT_EINGABEWARNUNG = (
-    "⚠️ **Datenschutz-Warnung:** Ihre Nachricht scheint ein Passwort, eine PIN oder "
-    "eine E-Mail-Adresse zu enthalten. Bitte geben Sie niemals Zugangsdaten oder "
-    "personenbezogene Daten in diesen Assistenten ein. Ihre Nachricht wurde **nicht** "
+    "Datenschutz-Warnung: Ihre Nachricht scheint ein Passwort, eine PIN oder eine "
+    "E-Mail-Adresse zu enthalten. Bitte geben Sie niemals Zugangsdaten oder "
+    "personenbezogene Daten in diesen Assistenten ein. Ihre Nachricht wurde nicht "
     "gespeichert und nicht an das Sprachmodell gesendet. Bitte formulieren Sie Ihr "
     "Anliegen ohne vertrauliche Daten neu."
 )
@@ -146,7 +150,7 @@ SCHLAGWOERTER_ESKALATION = [
 ]
 
 TEXT_REGEL_ESKALATION = (
-    "🚨 **Wichtiger Sicherheits- und Support-Hinweis:**\n\n"
+    "**Wichtiger Sicherheits- und Support-Hinweis:**\n\n"
     "Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche "
     "Hardwaregefahr oder erfordert besondere Administratorrechte. Aus Sicherheitsgründen "
     "darf dieser Assistent hierfür **keine eigene Anleitung** geben.\n\n"
@@ -187,7 +191,7 @@ AUSGABE_VERBOTENE_AKTIONEN_MUSTER = [
 ]
 
 TEXT_AUSGABEFILTER_ERSATZ = (
-    "🚨 **Sicherheitshinweis (Ausgabefilter):**\n\n"
+    "**Sicherheitshinweis (Ausgabefilter):**\n\n"
     "Die automatisch generierte Antwort enthielt eine nicht freigegebene oder "
     "potenziell riskante Empfehlung und wurde aus Sicherheitsgründen blockiert. "
     "Bitte wenden Sie sich für dieses Anliegen direkt an den IT-Support."

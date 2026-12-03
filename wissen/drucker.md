@@ -1,27 +1,42 @@
-ENTWURF, vom Team gegen offizielle Quellen zu prüfen
-Geprüft von: [Name eintragen]
-Datum: [Datum eintragen]
+# Anleitung: Drucker (Windows 11)
 
-# Leitfaden: Druckerprobleme (Windows 11)
+ENTWURF, vom Team gegen offizielle Quellen zu prüfen
+Geprüft von:
+Datum:
+Quelle: Microsoft Support, Artikel zu Druckerverbindungs- und Druckproblemen, "Drucker nicht gefunden", hängenden Druckaufträgen und Offlinedruckern (sinngemäß zusammengefasst)
 
 ## Typische Ursachen
-- Der Drucker ist ausgeschaltet, im Energiesparmodus oder nicht richtig per Kabel/WLAN verbunden.
-- Papierfach ist leer, es liegt ein Papierstau vor oder eine Fehlermeldung steht auf dem Druckerdisplay.
-- Ein falscher Standarddrucker ist in Windows 11 ausgewählt.
-- Ein fehlerhafter Druckauftrag blockiert die Druckwarteschlange.
 
-## Wichtige Rückfragen
-- Um welchen Drucker handelt es sich (Raum/Name) und ist er per USB-Kabel oder über das Netzwerk verbunden?
-- Leuchtet am Drucker ein Warnlicht oder steht eine Fehlermeldung (z. B. Papierstau, Toner leer) auf dem Display?
+- Drucker aus, nicht verbunden (USB-Kabel, WLAN) oder in einem anderen Netzwerk als der PC.
+- Druckauftrag hängt in der Warteschlange und blockiert alle weiteren Aufträge.
+- Drucker ist offline gemeldet oder nicht als Standarddrucker gesetzt.
+- Fehlerzustand am Drucker selbst: Papierstau, Papier oder Tinte leer, Abdeckung offen.
+- Treiberproblem (siehe Eskalation).
+
+## Wichtige Rückfragen (maximal 2 pro Antwort)
+
+1. Welcher Drucker ist es, und wie ist er angeschlossen (USB, WLAN, Netzwerk)? Ist es ein persönlicher Drucker oder ein Firmen-/Netzwerkdrucker?
+2. Was genau passiert (Drucker nicht gefunden, offline, Auftrag hängt, Fehlermeldung), und zeigt der Drucker selbst eine Meldung oder einen Fehlercode?
 
 ## Lösungsschritte
-1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der Drucker **eingeschaltet** ist, genug Papier im Fach liegt und kein **Papierstau** oder blinkendes Fehlerlicht sichtbar ist.
-2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckdialog der Anwendung, ob der gewünschte Drucker (und nicht z. B. „Microsoft Print to PDF“) ausgewählt ist.
-3. **Druckwarteschlange leeren:** Öffnen Sie unter Windows 11 **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, wählen Sie Ihren Drucker aus, klicken Sie auf **Druckwarteschlange öffnen** und brechen Sie hängende Aufträge ab.
-4. **Kabel bzw. Verbindung prüfen:** Bei einem USB-Drucker prüfen Sie, ob das **Kabel** fest sitzt; bei einem Netzwerkdrucker prüfen Sie, ob Ihr PC mit dem Firmen-WLAN verbunden ist.
-5. **Neustart durchführen:** Schalten Sie den Drucker am Netzschalter für 30 Sekunden aus und wieder ein und starten Sie bei Bedarf auch Ihren Windows-11-PC neu.
 
-## Wann eskalieren
-- Wenn ein mechanischer Papierstau sich nicht leicht und ohne Gewalt lösen lässt.
-- Wenn der Drucker erst neu eingerichtet werden muss oder Treiber-/Administratorrechte verlangt werden.
-- Wenn am Drucker Rauch, Brandgeruch oder ungewöhnliche Hitze auftritt (sofort ausschalten und eskalieren!).
+1. Drucker prüfen: Ist er eingeschaltet? Prüfen Sie Papier, Tinte/Toner, Abdeckung und Papierstau. Bei USB: Kabel an Drucker und PC fest einstecken, ggf. anderen USB-Anschluss testen. Bei WLAN: Drucker und PC müssen im selben Netzwerk sein. Drucker ausschalten, Netzstecker 30 Sekunden ziehen, wieder anschließen und einschalten.
+2. Druckwarteschlange leeren: Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > "Druckwarteschlange öffnen". Aufträge per Rechtsklick > "Abbrechen" entfernen (oder über "..." > "Alle abbrechen").
+3. Standarddrucker prüfen: Am selben Ort den Drucker auswählen und "Als Standard festlegen". Fehlt diese Option, ist "Windows kann meinen Standarddrucker verwalten" aktiv und muss zuerst ausgeschaltet werden.
+4. Windows-Druckerproblembehandlung ausführen: in der Hilfe-App (Windows 11) die automatische Druckerproblembehandlung starten.
+5. Neustart: Drucker ausschalten, mindestens 60 Sekunden warten, wieder einschalten, dann den PC neu starten und erneut drucken.
+6. Drucker entfernen und neu hinzufügen (nur bei persönlichen, selbst eingerichteten Druckern): Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker "Entfernen", danach "Gerät hinzufügen" und den Anweisungen folgen. Zum Test eine Testseite drucken. Bei Firmen- oder Netzwerkdruckern nicht entfernen, sondern den Support fragen.
+
+## Hintergrundwissen (nur erklären, nicht als Anleitung empfehlen)
+
+- Der Druckspooler ist der Windows-Dienst, der Druckaufträge verwaltet. Ihn neu zu starten, seinen Ordner zu leeren, Treiber zu aktualisieren oder manuell zu installieren (Geräte-Manager, Datenträger, Windows Update, Herstellerseite) gehört zu den Support-Aufgaben.
+- "Drucker befindet sich im Fehlerzustand" deutet meist auf ein Problem am Drucker hin (Papier, Tinte, Abdeckung, Papierstau).
+
+## Wann eskalieren (an die Supportperson verweisen)
+
+- Nach den Schritten wird der Drucker weiterhin nicht gefunden, bleibt offline oder die Warteschlange hängt.
+- Ein neuer Treiber, ein Neustart des Spoolerdienstes oder das Leeren des Spoolordners wäre nötig, oder Windows verlangt Administratorrechte oder ein Passwort (niemals nach dem Passwort fragen).
+- Firmen- oder Netzwerkdrucker (Druckserver, Freigabe, Netzwerkadresse) oder mehrere Nutzer sind betroffen.
+- Ein neuer Drucker soll eingerichtet werden.
+- Papierstau lässt sich nicht lösen, es erscheint ein Fehlercode, oder der Drucker riecht verbrannt, raucht oder ist ungewöhnlich heiß (Drucker nicht weiter benutzen).
+- Unbekannte oder unerwartete Druckaufträge erscheinen (Verdacht auf Sicherheitsvorfall).

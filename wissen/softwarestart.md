@@ -1,27 +1,42 @@
-ENTWURF, vom Team gegen offizielle Quellen zu prüfen
-Geprüft von: [Name eintragen]
-Datum: [Datum eintragen]
+# Anleitung: Softwarestart, App oder Programm läuft nicht richtig (Windows 11)
 
-# Leitfaden: Probleme beim Softwarestart (Windows 11)
+ENTWURF, vom Team gegen offizielle Quellen zu prüfen
+Geprüft von:
+Datum:
+Quelle: Microsoft Support, Artikel "Apps und Programme in Windows reparieren" (sinngemäß überarbeitet)
 
 ## Typische Ursachen
-- Das Programm läuft noch unsichtbar im Hintergrund und blockiert einen erneuten Start.
-- Eine Datei oder ein temporärer Zwischenspeicher der Anwendung hat sich aufgehängt.
-- Für das Programm wird eine bestehende Netzwerk- oder WLAN-Verbindung benötigt.
-- Ein ausstehender Windows-11-Neustart verhindert das Öffnen von Anwendungen.
 
-## Wichtige Rückfragen
-- Welches Programm startet nicht und erscheint beim Anklicken eine konkrete **Fehlermeldung** auf dem Bildschirm?
-- Funktionieren andere Programme auf Ihrem Windows-11-Rechner normal?
+- Beschädigte Programmdateien oder fehlerhafte Einstellungen der App.
+- Unvollständige Installation oder Update.
+- App hängt oder blockiert sich nach einem Absturz.
+- Kleiner Fehler im System, der sich durch einen Neustart beheben lässt.
+
+## Wichtige Rückfragen (maximal 2 pro Antwort)
+
+1. Welche App oder welches Programm ist betroffen, und was passiert genau (startet nicht, stürzt ab, hängt, Fehlermeldung)?
+2. Wie lautet die Fehlermeldung wörtlich, und seit wann tritt das Problem auf (z.B. nach einem Update)?
+3. Sind auch andere Programme betroffen? Handelt es sich um ein Firmengerät?
 
 ## Lösungsschritte
-1. **Fehlermeldung notieren:** Falls ein Hinweis- oder Fehlerfenster erscheint, notieren Sie den genauen Wortlaut der **Fehlermeldung** (ohne persönliche Daten).
-2. **Programm vollständig schließen:** Prüfen Sie in der Taskleiste, ob das Programm noch geöffnet ist, und schließen Sie alle offenen Fenster der Anwendung.
-3. **Hängenden Prozess im Task-Manager beenden:** Drücken Sie **Strg + Umschalt + Esc**, um den **Task-Manager** zu öffnen. Falls das betroffene Programm unter „Apps“ als „Keine Rückmeldung“ steht, wählen Sie es aus und klicken Sie auf **Task beenden** (beenden Sie keine Windows-Systemprozesse).
-4. **Windows 11 neu starten:** Speichern Sie Ihre Arbeit in anderen Programmen und führen Sie über **Start > Ein/Aus > Neu starten** einen vollständigen **Neustart** durch.
-5. **Erneut über das Startmenü starten:** Öffnen Sie das Programm nach dem Neustart direkt über das Windows-11-Startmenü statt über eine alte Desktop-Verknüpfung.
 
-## Wann eskalieren
-- Wenn beim Start ein Fenster nach einem **Admin-Passwort** oder einer Lizenzaktivierung fragt.
-- Wenn das Programm auch nach einem PC-Neustart sofort wieder mit einer Fehlermeldung abstürzt.
-- Wenn eine Neuinstallation, ein Update oder eine Reparatur durch den IT-Support erforderlich ist.
+1. Neu starten: Programm vollständig schließen (ungespeicherte Arbeit vorher sichern) und den Computer neu starten. Danach das Programm erneut öffnen.
+2. App reparieren (Einstellungen): Öffnen Sie Start > Einstellungen > Apps > Installierte Apps. Wählen Sie neben der App das Symbol "Mehr" (drei Punkte) und dann "Erweiterte Optionen". Wählen Sie dort "Reparieren", sofern angezeigt. Nicht jede App bietet diese Option.
+3. App zurücksetzen: Hilft "Reparieren" nicht oder fehlt die Option, kann "Zurücksetzen" gewählt werden. Warnung: Dabei werden App-Daten und Einstellungen gelöscht. Vorher fragen, ob wichtige lokale Daten in der App liegen. Bei Firmenanwendungen zuerst den Support fragen.
+4. Programm reparieren (Systemsteuerung): Bei klassischen Programmen "Systemsteuerung" in der Taskleisten-Suche eingeben, dann Programme > Programme und Funktionen. Rechtsklick auf das Programm und "Reparieren" wählen, oder "Ändern", falls "Reparieren" fehlt, und den Anweisungen auf dem Bildschirm folgen.
+
+Fragt Windows dabei nach Administratorrechten oder einem Passwort: nicht fortfahren und an die Supportperson verweisen (niemals nach dem Passwort fragen).
+
+## Hintergrundwissen (nur erklären, nicht als Anleitung empfehlen)
+
+- Für manche Apps und Programme gibt es keine Reparieren- oder Ändern-Option.
+- Eine Neuinstallation oder Deinstallation und die Installation aus fremden Quellen gehören nicht zur Erstdiagnose.
+
+## Wann eskalieren (an die Supportperson verweisen)
+
+- Reparieren und Zurücksetzen sind nicht verfügbar oder bringen keinen Erfolg.
+- Windows verlangt Administratorrechte, ein Passwort oder die Installation ist gesperrt.
+- Mehrere Programme oder der ganze Computer sind betroffen (z.B. Blue Screen, Systemabstürze).
+- Fehlermeldungen zu Lizenz oder Aktivierung, oder eine Neuinstallation wäre nötig.
+- Verdacht auf Schadsoftware (z.B. unbekannte Fenster, Problem nach verdächtigem Download oder E-Mail).
+- Geschäftskritische Software oder Fachanwendungen sind betroffen, oder es droht Datenverlust.

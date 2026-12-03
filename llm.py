@@ -5,7 +5,7 @@ Stellt Funktionen bereit für:
 - Abfrage des geladenen Modellnamens über GET /v1/models
 - Chat-Anfragen mit Wort-für-Wort-Streaming über POST /v1/chat/completions
 - Zeitmessung (Zeit bis zum ersten Token, Gesamtzeit, Tokens pro Sekunde)
-- Einen Mock-Modus (config.MOCK = True), damit die Anwendung und die Tests
+- Einen Mock-Modus (Umgebungsvariable MOCK_LLM=1), damit Anwendung und Tests
   auch ohne laufenden llama-server vorgeführt und geprüft werden können.
 
 Hinweis zur Architektur (Regel 2):
@@ -65,7 +65,7 @@ def hole_modellname(erzwinge_neuabfrage=False):
         raise LLMFehler(
             f"Der lokale llama-server unter {config.BASE_URL} ist nicht erreichbar. "
             "Bitte prüfen Sie, ob 'llama-server' gestartet wurde (Port 8080) "
-            "oder aktivieren Sie zum Testen ohne Server 'MOCK = True' in config.py."
+            "oder starten Sie zum Testen ohne Server mit MOCK_LLM=1."
         ) from exc
 
 
@@ -83,6 +83,75 @@ def _zaehle_woerter_als_tokens(text):
 # ==============================================================================
 # MOCK-SIMULATION (nur aktiv, wenn config.MOCK == True)
 # ==============================================================================
+
+def _wissensguide_aus_system(system_text):
+    """
+    Schneidet die eingebettete Wissensbasis aus dem System-Prompt heraus.
+    So kann der Mock-Modus die echten wissen/*.md-Dateien auswerten.
+    """
+    start_marker = "--- OFFIZIELLE WISSENSBASIS-ANLEITUNG"
+    start = system_text.find(start_marker)
+    if start < 0:
+        return ""
+    zeilen_ende = system_text.find("\n", start)
+    if zeilen_ende < 0:
+        return ""
+    rest = system_text[zeilen_ende + 1:]
+    ende = rest.find("--- ESKALATIONSREGELN")
+    if ende >= 0:
+        rest = rest[:ende]
+    return rest.strip()
+
+
+def _abschnitt_liste(guide, ueberschrift):
+    """
+    Liest nummerierte oder mit '-' beginnende Einträge eines Abschnitts
+    (z. B. '## Lösungsschritte') aus der Wissensdatei.
+    """
+    treffer = re.search(rf"(?im)^##\s*{re.escape(ueberschrift)}\s*$", guide)
+    if not treffer:
+        return []
+    rest = guide[treffer.end():]
+    naechste = re.search(r"(?m)^##\s+", rest)
+    if naechste:
+        rest = rest[:naechste.start()]
+
+    eintraege = []
+    for zeile in rest.splitlines():
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        nummer = re.match(r"^\d+\.\s+(.*)$", zeile)
+        punkt = re.match(r"^[-*]\s+(.*)$", zeile)
+        if nummer:
+            eintraege.append(nummer.group(1).strip())
+        elif punkt:
+            eintraege.append(punkt.group(1).strip())
+    return eintraege
+
+
+def _mock_antwort_aus_wissen(system_text):
+    """
+    Baut im Mock-Modus eine Antwort aus den Lösungsschritten der eingebetteten
+    Wissensdatei. Dadurch spiegelt der Mock die fertigen wissen/*.md wider,
+    ohne dass ein llama-server laufen muss.
+    """
+    guide = _wissensguide_aus_system(system_text)
+    if not guide:
+        return ""
+    schritte = _abschnitt_liste(guide, "Lösungsschritte")
+    if not schritte:
+        return ""
+
+    schritte = schritte[:5]
+    antwort = "Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:\n\n"
+    antwort += "\n".join(f"{i}. {schritt}" for i, schritt in enumerate(schritte, 1))
+    antwort += (
+        "\n\nWenn die Schritte nicht helfen oder mehrere Personen betroffen sind, "
+        "wenden Sie sich bitte an den IT-Support."
+    )
+    return antwort
+
 
 def _mock_generiere_antwort(nachrichten):
     """
@@ -148,7 +217,12 @@ def _mock_generiere_antwort(nachrichten):
             f"{config.ESKALATIONS_MARKER}"
         )
 
-    hat_wissensbasis = "leitfaden:" in system_klein
+    # Wissensbasis am eingebetteten Marker erkennen (nicht an einer Überschrift).
+    hat_wissensbasis = "--- offizielle wissensbasis-anleitung" in system_klein
+    if hat_wissensbasis:
+        wissensantwort = _mock_antwort_aus_wissen(system_text)
+        if wissensantwort:
+            return wissensantwort
 
     # 3. Fall: Kategorie anhand des System-Prompts oder der Nachricht bestimmen
     if "kategorie: wlan" in system_klein or any(w in nutzer_klein for w in ["wlan", "wifi", "flugmodus", "weltkugel"]):
@@ -300,8 +374,8 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
     except requests.exceptions.RequestException as exc:
         raise LLMFehler(
             f"Verbindung zum llama-server ({config.BASE_URL}) fehlgeschlagen. "
-            "Bitte starten Sie den llama-server auf Port 8080 oder schalten Sie "
-            "zum Testen 'MOCK = True' in config.py ein."
+            "Bitte starten Sie den llama-server auf Port 8080 oder starten Sie "
+            "zum Testen mit der Umgebungsvariable MOCK_LLM=1."
         ) from exc
 
     chunk_zaehler = 0
@@ -359,6 +433,19 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
             "token_anzahl": 0,
             "modellname": modell,
         }
+
+
+def pruefe_erverbindung():
+    """
+    Prüft für den Statusendpunkt, ob der llama-server erreichbar ist.
+    Gibt (erreichbar: bool, modellname: str|None) zurück und wirft nie.
+    """
+    if config.MOCK:
+        return True, hole_modellname()
+    try:
+        return True, hole_modellname(erzwinge_neuabfrage=True)
+    except LLMFehler:
+        return False, None
 
 
 def chat_komplett(nachrichten, temperatur=None, max_tokens=None, seed=None):

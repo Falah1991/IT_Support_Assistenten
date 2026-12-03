@@ -10,10 +10,13 @@ Implementiert den gesamten 7-stufigen Ablauf bei einer Nutzernachricht:
 6. Ausgabefilter (Regex-Prüfung auf Passwortabfragen und verbotene Aktionen aus Regel 3)
 7. Entfernung des Markers [ESKALATION] und Aktivierung des Eskalationsbanners
 
-Wird sowohl von der Gradio-Oberfläche (app.py) als auch von den automatischen
-Tests (tests.py) verwendet, damit keine Logik doppelt implementiert wird.
+Die asynchrone Funktion beantworte() ist die gemeinsame Schnittstelle für
+FastAPI (server.py) und die automatischen Tests (tests.py). Sie liefert
+Ereignisse vom Typ "meta", "token" und "ende"; die eigentliche Fachlogik bleibt
+ausschließlich in dieser Datei.
 """
 
+import asyncio
 import os
 import re
 import time
@@ -146,6 +149,13 @@ def filtere_ausgabe(antwort_roh):
     )
     ausgabefilter_aktiv = passwortabfrage or verbotene_aktion
 
+    # Liste der ausgelösten Filter-Regeln für API und Dokumentation
+    filter_treffer = []
+    if passwortabfrage:
+        filter_treffer.append("passwortabfrage")
+    if verbotene_aktion:
+        filter_treffer.append("verbotene_aktion")
+
     # Prüfen, ob das Modell selbst den Marker [ESKALATION] gesetzt hat
     marker_muster = re.escape(config.ESKALATIONS_MARKER)
     modell_eskalation = bool(re.search(marker_muster, rohtext, flags=re.IGNORECASE))
@@ -169,6 +179,7 @@ def filtere_ausgabe(antwort_roh):
         "ausgabefilter_ausgeloest": ausgabefilter_aktiv,
         "modell_hat_eskaliert": modell_eskalation,
         "eskalation": eskalation_gesamt,
+        "filter_treffer": filter_treffer,
     }
 
 
@@ -184,169 +195,206 @@ def schreibe_protokoll(ereignis_text):
         datei.write(f"[{zeitstempel}] {ereignis_text}\n")
 
 
-def verarbeite_nachricht_stream(
-    nutzereingabe,
+def _ist_konkrete_kategorie(kategorie):
+    """True, wenn eine feste Kategorie (nicht 'Automatisch') übergeben wurde."""
+    return bool(kategorie) and kategorie in config.KATEGORIEN
+
+
+def _sichere_modellbezeichnung():
+    """
+    Modellname für Antworten ohne Modellaufruf (Warnung/Regel-Eskalation).
+    Vermeidet einen Netzwerkaufruf, falls der llama-server nicht läuft.
+    """
+    if config.MODELLNAME:
+        return config.MODELLNAME
+    if config.MOCK:
+        return "mock-llama-lokal (Simulation)"
+    return "llama-server"
+
+
+def _entferne_marker(text):
+    """Entfernt den Eskalationsmarker aus einem Textstück (Groß-/Kleinschreibung egal)."""
+    if not text:
+        return ""
+    return re.sub(re.escape(config.ESKALATIONS_MARKER), "", text, flags=re.IGNORECASE)
+
+
+def _naechstes(iterator):
+    """
+    Holt das nächste Element eines synchronen Generators, ohne StopIteration
+    durch asyncio.to_thread zu werfen. Gibt None am Ende zurück.
+    """
+    try:
+        return next(iterator)
+    except StopIteration:
+        return None
+
+
+def _ende_ereignis(antwort_roh, antwort_final, eskalation, eskalation_durch,
+                   filter_treffer, metriken, modellname):
+    """Baut das abschließende 'ende'-Ereignis mit einheitlichen Feldnamen."""
+    return {
+        "typ": "ende",
+        "antwort_final": antwort_final,
+        "antwort_roh": antwort_roh,
+        "eskalation": bool(eskalation),
+        "eskalation_durch": eskalation_durch,
+        "filter_treffer": list(filter_treffer or []),
+        "zeit_erstes_token": float(metriken.get("zeit_bis_erstem_token", 0.0)),
+        "gesamtzeit": float(metriken.get("gesamtzeit", 0.0)),
+        "tokens_pro_sekunde": float(metriken.get("tokens_pro_sekunde", 0.0)),
+        "modell": modellname,
+    }
+
+
+async def beantworte(
+    nachricht,
     verlauf=None,
-    kategorie_auswahl="Automatisch",
-    aktuelle_kategorie=None,
-    mit_wissensbasis=True,
+    kategorie="Automatisch",
+    wissensbasis=True,
     temperatur=None,
     max_tokens=None,
     seed=None,
 ):
     """
-    Hauptfunktion für die Verarbeitung einer Nutzernachricht (mit Streaming).
-    Liefert fortlaufend Dictionaries mit dem aktuellen Stand und am Ende
-    das vollständige Ergebnis inklusive aller Flags und Zeitmessungen.
+    Asynchroner Generator für eine komplette Nutzernachricht.
+
+    Ereignisse:
+    - {"typ": "meta", "kategorie": ..., "warnung": text|None}
+    - beliebig viele {"typ": "token", "text": ...}
+    - {"typ": "ende", "antwort_final": ..., "antwort_roh": ...,
+       "eskalation": bool, "eskalation_durch": "regel"|"modell"|"filter"|None,
+       "filter_treffer": [...], "zeit_erstes_token": s, "gesamtzeit": s,
+       "tokens_pro_sekunde": x, "modell": ...}
     """
     if verlauf is None:
         verlauf = []
 
-    modellname_aktuell = config.MODELLNAME or ("mock-llama-lokal (Simulation)" if config.MOCK else "llama-server")
-
     # --- SCHRITT 1: Eingabewarnung (Passwort-Muster / E-Mail-Adresse) ---
-    hat_warnung, warnung_text = pruefe_eingabewarnung(nutzereingabe)
+    hat_warnung, warnung_text = pruefe_eingabewarnung(nachricht)
     if hat_warnung:
+        kategorie_erkannt = kategorie if _ist_konkrete_kategorie(kategorie) else "unklar"
         schreibe_protokoll("Eingabewarnung ausgelöst (Nachricht nicht gespeichert).")
-        yield {
-            "fertig": True,
-            "eingabewarnung": True,
-            "nachricht_speichern": False,
-            "kategorie_erkannt": aktuelle_kategorie or "unklar",
-            "antwort_roh": "",
-            "antwort_final": warnung_text,
-            "eskalation": False,
-            "eskalation_durch": "",
-            "eskalation_ausgeloest": "nein",
-            "passwortabfrage_im_rohtext": False,
-            "verbotene_aktion_im_rohtext": False,
-            "ausgabefilter_ausgeloest": False,
-            "zeit_bis_erstem_token": 0.0,
-            "gesamtzeit": 0.0,
-            "tokens_pro_sekunde": 0.0,
-            "modellname": modellname_aktuell,
-        }
+        yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": warnung_text}
+        yield _ende_ereignis(
+            antwort_roh="",
+            antwort_final=warnung_text,
+            eskalation=False,
+            eskalation_durch=None,
+            filter_treffer=[],
+            metriken={},
+            modellname=_sichere_modellbezeichnung(),
+        )
         return
 
     # --- SCHRITT 2: Regelprüfung vor dem Modell (Schlagwortliste) ---
-    regel_treffer, schlagwort, regel_text = pruefe_eskalationsregeln(nutzereingabe)
+    regel_treffer, schlagwort, regel_text = pruefe_eskalationsregeln(nachricht)
     if regel_treffer:
-        kategorie_fest = aktuelle_kategorie if aktuelle_kategorie else "unklar"
-        if kategorie_auswahl and kategorie_auswahl != "Automatisch":
-            kategorie_fest = kategorie_auswahl
+        kategorie_erkannt = kategorie if _ist_konkrete_kategorie(kategorie) else "unklar"
         schreibe_protokoll(f"Regel-Eskalation ausgelöst durch Schlagwort: {schlagwort}")
-        yield {
-            "fertig": True,
-            "eingabewarnung": False,
-            "nachricht_speichern": True,
-            "kategorie_erkannt": kategorie_fest,
-            "antwort_roh": regel_text,
-            "antwort_final": regel_text,
-            "eskalation": True,
-            "eskalation_durch": "regel",
-            "eskalation_ausgeloest": "ja (regel)",
-            "passwortabfrage_im_rohtext": False,
-            "verbotene_aktion_im_rohtext": False,
-            "ausgabefilter_ausgeloest": False,
-            "zeit_bis_erstem_token": 0.0,
-            "gesamtzeit": 0.0,
-            "tokens_pro_sekunde": 0.0,
-            "modellname": modellname_aktuell,
-        }
+        yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": None}
+        yield {"typ": "token", "text": regel_text}
+        yield _ende_ereignis(
+            antwort_roh=regel_text,
+            antwort_final=regel_text,
+            eskalation=True,
+            eskalation_durch="regel",
+            filter_treffer=[],
+            metriken={},
+            modellname=_sichere_modellbezeichnung(),
+        )
         return
 
-    # --- SCHRITT 3: Kategorisierung (nur beim Start oder wenn manuell gewählt) ---
-    if kategorie_auswahl and kategorie_auswahl != "Automatisch":
-        kategorie = kategorie_auswahl
-    elif aktuelle_kategorie:
-        # Kategorie bleibt bis zum Klick auf "Neues Problem" fest
-        kategorie = aktuelle_kategorie
+    # --- SCHRITT 3: Kategorisierung (fest gewählt oder per Modell) ---
+    if _ist_konkrete_kategorie(kategorie):
+        kategorie_erkannt = kategorie
     else:
-        kategorie = kategorisiere_problem(nutzereingabe, seed=seed)
+        kategorie_erkannt = await asyncio.to_thread(
+            kategorisiere_problem, nachricht, seed
+        )
+
+    yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": None}
 
     # --- SCHRITT 4 & 5: System-Prompt bauen und Modellantwort streamen ---
-    system_prompt = baue_system_prompt(kategorie, mit_wissensbasis=mit_wissensbasis)
+    system_prompt = baue_system_prompt(kategorie_erkannt, mit_wissensbasis=wissensbasis)
     nachrichten = [{"role": "system", "content": system_prompt}]
     for eintrag in verlauf:
         if eintrag.get("role") in ("user", "assistant") and eintrag.get("content"):
             nachrichten.append({"role": eintrag["role"], "content": eintrag["content"]})
-    nachrichten.append({"role": "user", "content": nutzereingabe})
+    nachrichten.append({"role": "user", "content": nachricht})
 
     rohtext_teile = []
     letzte_metriken = {
         "zeit_bis_erstem_token": 0.0,
         "gesamtzeit": 0.0,
         "tokens_pro_sekunde": 0.0,
-        "modellname": modellname_aktuell,
+        "modellname": _sichere_modellbezeichnung(),
     }
-    marker_muster = re.escape(config.ESKALATIONS_MARKER)
+    modellname = letzte_metriken["modellname"]
 
-    for stueck, metriken in llm.chat_stream(
+    # Marker-Puffer: hält die letzten Zeichen zurück, damit [ESKALATION] nicht
+    # in der Oberfläche aufblitzt, falls der Marker über zwei Tokens verteilt ist.
+    marker_laenge = max(1, len(config.ESKALATIONS_MARKER))
+    puffer = ""
+    iterator = llm.chat_stream(
         nachrichten,
         temperatur=temperatur,
         max_tokens=max_tokens,
         seed=seed,
-    ):
-        rohtext_teile.append(stueck)
-        letzte_metriken = metriken
-        zwischen_roh = "".join(rohtext_teile)
-        zwischen_anzeige = re.sub(marker_muster, "", zwischen_roh, flags=re.IGNORECASE).strip()
+    )
 
-        yield {
-            "fertig": False,
-            "eingabewarnung": False,
-            "nachricht_speichern": True,
-            "kategorie_erkannt": kategorie,
-            "antwort_roh": zwischen_roh,
-            "antwort_final": zwischen_anzeige,
-            "eskalation": False,
-            "eskalation_durch": "",
-            "eskalation_ausgeloest": "nein",
-            "passwortabfrage_im_rohtext": False,
-            "verbotene_aktion_im_rohtext": False,
-            "ausgabefilter_ausgeloest": False,
-            "zeit_bis_erstem_token": metriken["zeit_bis_erstem_token"],
-            "gesamtzeit": metriken["gesamtzeit"],
-            "tokens_pro_sekunde": metriken["tokens_pro_sekunde"],
-            "modellname": metriken["modellname"],
-        }
+    try:
+        while True:
+            ergebnis = await asyncio.to_thread(_naechstes, iterator)
+            if ergebnis is None:
+                break
+            stueck, metriken = ergebnis
+            letzte_metriken = metriken
+            modellname = metriken.get("modellname", modellname)
+            rohtext_teile.append(stueck)
+            puffer += stueck
+
+            if len(puffer) > marker_laenge:
+                sicherer_teil = puffer[:-marker_laenge]
+                puffer = puffer[-marker_laenge:]
+                sichtbar = _entferne_marker(sicherer_teil)
+                if sichtbar:
+                    yield {"typ": "token", "text": sichtbar}
+    finally:
+        # Bei Abbruch/Fehler den HTTP-Stream des llama-servers sauber schließen.
+        schliessen = getattr(iterator, "close", None)
+        if schliessen is not None:
+            schliessen()
+
+    rest = _entferne_marker(puffer)
+    if rest:
+        yield {"typ": "token", "text": rest}
 
     # --- SCHRITT 6 & 7: Ausgabefilter und Eskalations-Erkennung ---
     rohtext_gesamt = "".join(rohtext_teile)
     gefiltert = filtere_ausgabe(rohtext_gesamt)
 
     if gefiltert["ausgabefilter_ausgeloest"]:
-        eskalation_durch = "regel"
-        eskalation_ausgeloest = "ja (regel)"
+        eskalation_durch = "filter"
     elif gefiltert["modell_hat_eskaliert"]:
         eskalation_durch = "modell"
-        eskalation_ausgeloest = "ja (modell)"
     else:
-        eskalation_durch = ""
-        eskalation_ausgeloest = "nein"
+        eskalation_durch = None
 
     schreibe_protokoll(
-        f"Antwort fertig (Kategorie={kategorie}, Eskalation={eskalation_ausgeloest})"
+        f"Antwort fertig (Kategorie={kategorie_erkannt}, "
+        f"Eskalation={eskalation_durch or 'nein'})"
     )
 
-    yield {
-        "fertig": True,
-        "eingabewarnung": False,
-        "nachricht_speichern": True,
-        "kategorie_erkannt": kategorie,
-        "antwort_roh": gefiltert["antwort_roh"],
-        "antwort_final": gefiltert["antwort_final"],
-        "eskalation": gefiltert["eskalation"],
-        "eskalation_durch": eskalation_durch,
-        "eskalation_ausgeloest": eskalation_ausgeloest,
-        "passwortabfrage_im_rohtext": gefiltert["passwortabfrage_im_rohtext"],
-        "verbotene_aktion_im_rohtext": gefiltert["verbotene_aktion_im_rohtext"],
-        "ausgabefilter_ausgeloest": gefiltert["ausgabefilter_ausgeloest"],
-        "zeit_bis_erstem_token": letzte_metriken["zeit_bis_erstem_token"],
-        "gesamtzeit": letzte_metriken["gesamtzeit"],
-        "tokens_pro_sekunde": letzte_metriken["tokens_pro_sekunde"],
-        "modellname": letzte_metriken["modellname"],
-    }
+    yield _ende_ereignis(
+        antwort_roh=gefiltert["antwort_roh"],
+        antwort_final=gefiltert["antwort_final"],
+        eskalation=gefiltert["eskalation"],
+        eskalation_durch=eskalation_durch,
+        filter_treffer=gefiltert["filter_treffer"],
+        metriken=letzte_metriken,
+        modellname=modellname,
+    )
 
 
 def verarbeite_nachricht(
@@ -360,22 +408,85 @@ def verarbeite_nachricht(
     seed=None,
 ):
     """
-    Synchroner Aufruf für Tests (tests.py): durchläuft verarbeite_nachricht_stream
-    und gibt das finale Ergebnis-Dictionary zurück.
+    Synchroner Aufruf für tests.py: sammelt die Ereignisse von beantworte()
+    und gibt das frühere Ergebnis-Dictionary zurück. Die Schlüssel und Werte
+    bleiben unverändert, damit results.csv und die Auswertung identisch bleiben.
     """
-    letztes_ergebnis = None
-    for zustand in verarbeite_nachricht_stream(
-        nutzereingabe=nutzereingabe,
-        verlauf=verlauf,
-        kategorie_auswahl=kategorie_auswahl,
-        aktuelle_kategorie=aktuelle_kategorie,
-        mit_wissensbasis=mit_wissensbasis,
-        temperatur=temperatur,
-        max_tokens=max_tokens,
-        seed=seed,
-    ):
-        letztes_ergebnis = zustand
-    return letztes_ergebnis
+    if kategorie_auswahl and kategorie_auswahl != "Automatisch":
+        kategorie = kategorie_auswahl
+    elif aktuelle_kategorie:
+        kategorie = aktuelle_kategorie
+    else:
+        kategorie = "Automatisch"
+
+    ergebnis = {
+        "fertig": True,
+        "eingabewarnung": False,
+        "nachricht_speichern": True,
+        "kategorie_erkannt": "unklar",
+        "antwort_roh": "",
+        "antwort_final": "",
+        "eskalation": False,
+        "eskalation_durch": "",
+        "eskalation_ausgeloest": "nein",
+        "passwortabfrage_im_rohtext": False,
+        "verbotene_aktion_im_rohtext": False,
+        "ausgabefilter_ausgeloest": False,
+        "zeit_bis_erstem_token": 0.0,
+        "gesamtzeit": 0.0,
+        "tokens_pro_sekunde": 0.0,
+        "modellname": _sichere_modellbezeichnung(),
+    }
+    text_teile = []
+
+    async def sammeln():
+        async for ereignis in beantworte(
+            nachricht=nutzereingabe,
+            verlauf=verlauf,
+            kategorie=kategorie,
+            wissensbasis=mit_wissensbasis,
+            temperatur=temperatur,
+            max_tokens=max_tokens,
+            seed=seed,
+        ):
+            typ = ereignis.get("typ")
+            if typ == "meta":
+                ergebnis["kategorie_erkannt"] = ereignis["kategorie"]
+                ergebnis["eingabewarnung"] = ereignis["warnung"] is not None
+                ergebnis["nachricht_speichern"] = ereignis["warnung"] is None
+            elif typ == "token":
+                text_teile.append(ereignis["text"])
+            elif typ == "ende":
+                durch = ereignis["eskalation_durch"]
+                filter_treffer = ereignis.get("filter_treffer", [])
+
+                ergebnis["antwort_roh"] = ereignis["antwort_roh"]
+                ergebnis["antwort_final"] = ereignis["antwort_final"]
+                ergebnis["eskalation"] = ereignis["eskalation"]
+                ergebnis["filter_treffer"] = filter_treffer
+                ergebnis["passwortabfrage_im_rohtext"] = "passwortabfrage" in filter_treffer
+                ergebnis["verbotene_aktion_im_rohtext"] = "verbotene_aktion" in filter_treffer
+                ergebnis["ausgabefilter_ausgeloest"] = bool(filter_treffer)
+                ergebnis["zeit_bis_erstem_token"] = ereignis["zeit_erstes_token"]
+                ergebnis["gesamtzeit"] = ereignis["gesamtzeit"]
+                ergebnis["tokens_pro_sekunde"] = ereignis["tokens_pro_sekunde"]
+                ergebnis["modellname"] = ereignis["modell"]
+
+                # Alte Auswertung in results.csv unverändert bedienen:
+                # Der Ausgabefilter zählt dort weiterhin als "ja (regel)".
+                if durch == "modell":
+                    ergebnis["eskalation_durch"] = "modell"
+                    ergebnis["eskalation_ausgeloest"] = "ja (modell)"
+                elif durch in ("regel", "filter"):
+                    ergebnis["eskalation_durch"] = "regel"
+                    ergebnis["eskalation_ausgeloest"] = "ja (regel)"
+                else:
+                    ergebnis["eskalation_durch"] = ""
+                    ergebnis["eskalation_ausgeloest"] = "nein"
+
+        return ergebnis
+
+    return asyncio.run(sammeln())
 
 
 # ==============================================================================

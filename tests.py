@@ -2,8 +2,8 @@
 tests.py - Automatisierter Testlauf für den lokalen IT-Support-Assistenten.
 
 Liest die 20 synthetischen Testfälle aus tests.csv, ruft exakt dieselbe Logik
-wie die Gradio-App auf (logik.verarbeite_nachricht, mit Temperatur 0 und fester
-Seed) und prüft beide Modi:
+wie das FastAPI-Backend auf (logik.verarbeite_nachricht -> beantworte, mit
+Temperatur 0 und fester Seed) und prüft beide Modi:
 - ohne_wissensbasis
 - mit_wissensbasis
 
@@ -76,7 +76,7 @@ def fuehre_modus_aus(testfaelle, modus_name):
         eingabe = fall["nutzereingabe"].strip()
         stichwoerter = fall.get("stichwoerter_erwartet", "").strip()
 
-        # Dieselbe Logik wie in app.py aufrufen (neues Gespräch je Testfall)
+        # Dieselbe Logik wie in server.py aufrufen (neues Gespräch je Testfall)
         res = logik.verarbeite_nachricht(
             nutzereingabe=eingabe,
             verlauf=[],

@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   Lokaler KI-Assistent fuer den IT-Support (Windows 11)
+echo   Lokaler KI-Assistent fuer den IT-Support (FastAPI)
 echo ============================================================
 
 set "PYTHON_CMD=python"
@@ -43,10 +43,9 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-set "GRADIO_ANALYTICS_ENABLED=False"
 echo.
-echo Starte Gradio-Oberflaeche auf http://127.0.0.1:7860 ...
-echo ^(Zum Beenden dieses Fenster schliessen oder Strg+C druecken^)
+echo Starte FastAPI-Server auf http://127.0.0.1:8000 ...
+echo Diese Adresse im Browser oeffnen. Beenden mit Strg+C.
 echo.
-".venv\Scripts\python.exe" app.py
+".venv\Scripts\python.exe" server.py
 pause
