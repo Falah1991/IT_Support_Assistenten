@@ -1,0 +1,20 @@
+# Lokale virtuelle Umgebung (wird auf jedem Laptop neu erzeugt)
+.venv/
+
+# Python-Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Logs und temporäre Testausgaben
+*.log
+mock_*tests*.txt
+
+# Große Binärdateien (llama-server und Modelle werden separat verteilt)
+llama/
+modelle/
+*.gguf
+
+# Betriebssystem-Dateien
+Thumbs.db
+.DS_Store
