@@ -9,6 +9,10 @@ __pycache__/
 # Logs und temporäre Testausgaben
 *.log
 mock_*tests*.txt
+retrieval_log.jsonl
+
+# BM25-Cache (wird aus chunks.jsonl neu erzeugt)
+bm25_index.pkl
 
 # Große Binärdateien (llama-server und Modelle werden separat verteilt)
 llama/
