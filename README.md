@@ -2,6 +2,8 @@
 
 Schulprojekt: **„Entwicklung und Erprobung eines lokalen KI-Assistenten für den IT-Support mit llama.cpp“**
 
+> Ausführliche Projektdokumentation: [`PROJEKTDOKUMENTATION.md`](PROJEKTDOKUMENTATION.md)
+
 Der Assistent hilft Mitarbeitenden unter **Windows 11** bei der ersten, harmlosen Fehlerdiagnose in vier Bereichen:
 
 1. **WLAN** (`wlan`)
@@ -72,9 +74,9 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 1. **llama-server starten** (eigenes Terminal, im Projektordner):
    ```powershell
-   .\llama\llama-server.exe -m .\modelle\modell.gguf --host 127.0.0.1 --port 8080
+   .\llama\llama-server.exe -m .\modelle\modell.gguf --host 127.0.0.1 --port 8080 -c 8192 -np 1 -t 6 -tb 6 -fa on
    ```
-   Alternativ `start_llama.bat` verwenden und die Pfade darin anpassen.
+   `-c 8192` erhöht den Kontext, `-np 1` nutzt nur einen Slot und verbessert den Prompt-Cache. `-t 6 -tb 6 -fa on` ist auf die 6-Kern-CPU dieses Laptops abgestimmt; auf anderen Geräten die Thread-Zahl an die physischen Kerne anpassen. `start_llama.bat` enthält diese Flags bereits.
 
 2. **Web-App starten**:
    ```powershell
@@ -118,16 +120,32 @@ Beispiel:
   "modell": "mock-llama-lokal (Simulation)",
   "kategorien": ["wlan", "drucker", "softwarestart", "speicherplatz", "unklar"],
   "auswahl": ["Automatisch", "wlan", "drucker", "softwarestart", "speicherplatz", "unklar"],
-  "kontakt": "[Supportperson / Mail / Telefon eintragen]",
+  "kontakt": "[Kontakt aus config.py]",
   "hinweis": "Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.",
   "standardwerte": {
     "wissensbasis": true,
     "temperatur": 0.3,
-    "max_tokens": 512,
+    "max_tokens": 384,
     "zielsystem": "Windows 11"
   }
 }
 ```
+
+### `POST /api/warmup`
+
+Verarbeitet den System-Prompt einer Kategorie einmal vor, damit der Prompt-Cache gefüllt ist. Es wird kein Chat gespeichert.
+
+```json
+{"kategorie": "wlan", "wissensbasis": true}
+```
+
+Antwort:
+
+```json
+{"ok": true}
+```
+
+Erlaubt sind nur `wlan`, `drucker`, `softwarestart` und `speicherplatz`; alles andere liefert **HTTP 422**. Die Oberfläche ruft diesen Endpunkt beim Klick auf einen Kategorie-Chip auf. Der Warm-up lohnt sich nur, wenn die Kategorie vor der ersten Nachricht feststeht; bei „Automatisch“ ist sie erst nach der Klassifizierung bekannt.
 
 ### `POST /api/chat`
 
@@ -143,7 +161,7 @@ Request:
   "kategorie": "Automatisch",
   "wissensbasis": true,
   "temperatur": 0.3,
-  "max_tokens": 512
+  "max_tokens": 384
 }
 ```
 
@@ -241,12 +259,30 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 - Ist die Wissensbasis in der Oberfläche ausgeschaltet, nutzt der Mock weiterhin die kurzen generischen Beispielantworten.
 - Der Mock ist eine Vorlage, kein echtes Sprachmodell: Rückfragen und Eskalationen entstehen weiterhin aus den Regeln in `logik.py`, nicht aus eigenem Schlussfolgern.
 
+### Optimierte Wissensbasis
+
+- Die fünf Dateien sind auf **178–306 Wörter** gekürzt (vorher 252–520) und enthalten nur noch die relevanten Abschnitte.
+- `logik.wissensauszug_fuer_prompt()` übernimmt in den Prompt nur `Lösungsschritte` und `Wann eskalieren`. ENTWURF-Kopf, Quellenangabe, typische Ursachen, Rückfragen, Hintergrundwissen und Sicherheitsgrenzen bleiben in der Datei für die Dokumentation, werden aber nicht mitgeschickt. Die harten Regeln stehen im System-Prompt.
+- Riskante Schritte wurden aus den Lösungsschritten entfernt und in die Eskalation verschoben: „App zurücksetzen“, „Apps deinstallieren“, „Drucker entfernen“, Router-/Treiber-/Netzwerk-Reset.
+- Der Verlauf wird auf die letzten **8 Nachrichten** begrenzt (`MAX_VERLAUF_NACHRICHTEN`), damit der System-Prompt nicht aus dem Kontext fällt.
+- `llm.py` sendet `cache_prompt: true`; zusammen mit `-np 1` wird der lange System-Prompt bei Folgeanfragen wiederverwendet.
+- Die Stream-Zeilen werden explizit als UTF-8 dekodiert. Dadurch werden Umlaute nicht mehr als `PrÃ¼fen` dargestellt.
+- **Warm-up:** `/api/warmup` und der Kategorie-Chip in der Oberfläche laden den Prompt einer Kategorie vor. Danach ist die erste echte Antwort dieser Kategorie deutlich schneller. Bei „Automatisch“ greift der Warm-up nicht, weil die Kategorie erst nach der Klassifizierung feststeht.
+- **Server-Flags:** `-c 8192 -np 1 -t 6 -tb 6 -fa on`; größere Batches (`-b 4096 -ub 1024`) brachten in der Messung keinen zusätzlichen Vorteil und sind nicht gesetzt.
+
 ### Ergebnis dieses Arbeitsstands
 
-- `tests.py`: beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien.
+- `tests.py` (Mock): beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien, **20/20** Verhalten.
 - `pytest`: **9/9** Tests grün.
-- **Wichtig:** Auf diesem Rechner lief **kein llama-server**. Alle Tests und die Oberfläche wurden mit **`MOCK_LLM=1`** ausgeführt. Ein echter Modelltest steht noch aus.
-- Visuelle Prüfung: Headless-Edge (Playwright) bei **1440×900**, **834×1112** und **390×844**, hell und dunkel, Leerzustand, Chat, Eskalation, Eingabewarnung und Fehlerzustand. Kein horizontaler Overflow. Gefundene Punkte (abgeschnittene letzte Beispielkarte mobil, Scrollposition nach langer Antwort, rohe Markdown-Zeichen in der Warnung, englische Netzwerkfehlermeldung) wurden behoben.
+- **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (llama.cpp b12894, `-c 8192 -np 1 -t 6 -tb 6 -fa on`):
+  - Prompt: **842 Tokens** (vorher 1361 mit vollständiger Wissensdatei).
+  - Prompt-Verarbeitung: **7,7 s** statt 20,5 s.
+  - Normale erste Antwort (Drucker, Kategorie fest, Cache leer): **6,1 s bis 1. Token**, 22,1 s gesamt, 160 Tokens.
+  - WLAN-Warm-up: **2,3 s**; WLAN-Antwort danach: **2,8 s bis 1. Token**, 20,8 s gesamt, 195 Tokens.
+  - WLAN-Antwort: korrekte Schritte, Umlaute korrekt, keine Passwortabfrage.
+  - Die Messungen nutzten `max_tokens=200`; der Standard ist 384.
+  - Die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
+- Visuelle Prüfung: Headless-Edge (Playwright) bei **1440×900**, **834×1112** und **390×844**, hell und dunkel, Leerzustand, Chat, Eskalation, Eingabewarnung und Fehlerzustand. Kein horizontaler Overflow. Gefundene Punkte (abgeschnittene letzte Beispielkarte mobil, Scrollposition nach langer Antwort, rohe Markdown-Zeichen in der Warnung, englische Netzwerkfehlermeldung, Umlaut-Dekodierung) wurden behoben.
 
 ---
 
@@ -258,8 +294,9 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 | `MODELLNAME` | `""` | Leer = automatische Abfrage über `GET /v1/models` |
 | `MOCK` | `False` | `True`, wenn `MOCK_LLM=1` oder `IT_SUPPORT_MOCK=1` gesetzt ist |
 | `STANDARD_TEMPERATUR` | `0.3` | Standard-Temperatur |
-| `STANDARD_MAX_TOKENS` | `512` | Standard-Antwortlänge |
+| `STANDARD_MAX_TOKENS` | `384` | Standard-Antwortlänge |
 | `KATEGORISIERUNG_MAX_TOKENS` | `16` | Kurze Antwort für die Kategorisierung |
+| `MAX_VERLAUF_NACHRICHTEN` | `8` | Maximal mitgesendete Verlaufsnachrichten |
 | `TEST_SEED` | `42` | Feste Seed für reproduzierbare Tests |
 | `REQUEST_TIMEOUT` | `60` | HTTP-Timeout in Sekunden |
 | `SERVER_HOST` | `127.0.0.1` | Nur lokal erreichbar |
@@ -298,29 +335,34 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 | Datei | Status | Begründung |
 |---|---|---|
 | `app.py` | **gelöscht** | Gradio-Oberfläche wurde vollständig durch FastAPI + HTML/CSS/JS ersetzt. |
-| `server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API und Sicherheits-Headern. |
+| `server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API, `/api/warmup` und Sicherheits-Headern. |
 | `static/index.html` | **neu** | Semantische HTML-Oberfläche mit Kopfzeile, Chips, Chat, Banner, Einstellungen und Inline-SVG-Icons. |
 | `static/style.css` | **neu** | Designsystem mit CSS-Variablen, Hell-/Dunkelpalette, responsivem Layout und WCAG-AA-Kontrasten. |
-| `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung und Fehlerzustände (ca. 300 Zeilen). |
+| `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung, Kategorie-Warm-up und Fehlerzustände. |
 | `static/favicon.svg` | **neu** | Lokales SVG-Favicon ohne externe Ressource. |
-| `logik.py` | **geändert** | Neuer asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; synchroner Wrapper für `tests.py`; Filtertreffer und sauberes Schließen des Modell-Streams. Verhalten unverändert. |
-| `llm.py` | **geändert** | Der Mock wertet jetzt die echten `wissen/*.md`-Lösungsschritte aus; zusätzlich `MOCK_LLM=1` in Fehlermeldungen und `pruefe_erverbindung()` für den Statusendpunkt. |
-| `config.py` | **geändert** | `MOCK_LLM`-Unterstützung, `SERVER_HOST`/`SERVER_PORT`, Gradio-Einstellungen entfernt, Hinweistexte ohne Emoji/Markdown für die Klartextanzeige. |
+| `logik.py` | **geändert** | Asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; Prompt-Auszug nur aus relevanten Wissensabschnitten; `warmup()`; Verlaufslimit; synchroner Wrapper für `tests.py`. |
+| `llm.py` | **geändert** | Mock wertet die echten `wissen/*.md`-Lösungsschritte aus; `cache_prompt: true`; explizite UTF-8-Dekodierung des Streams; `pruefe_erverbindung()` für den Status. |
+| `config.py` | **geändert** | `MOCK_LLM`-Unterstützung, `SERVER_HOST`/`SERVER_PORT`, `STANDARD_MAX_TOKENS=384`, `MAX_VERLAUF_NACHRICHTEN=8`, kürzerer System-Prompt, Gradio-Einstellungen entfernt. |
 | `tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `results.csv` bleiben gleich. |
-| `test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell. |
+| `test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell, inklusive `/api/warmup` (11 Tests). |
 | `requirements.txt` | **geändert** | Gradio entfernt; `fastapi`, `uvicorn`, `httpx`, `httpx2`, `requests` und `pytest` fest gepinnt (`httpx2` wird von Starlette 1.10 für den TestClient empfohlen). |
 | `start.bat` | **geändert** | Startet jetzt `server.py` auf Port 8000 statt der Gradio-App. |
 | `start_mock.bat` | **neu** | Startet das Backend mit `MOCK_LLM=1` für Vorführung/Entwicklung ohne llama-server. |
 | `wheels/` | **geändert** | Offline-Pakete auf die neue FastAPI-Abhängigkeitskette reduziert; Gradio-Wheels entfernt. |
-| `README.md` | **geändert** | Start, Architektur, API, Sicherheit, Design, Tests und Dateiliste auf FastAPI umgestellt. |
+| `README.md` | **geändert** | Start, Architektur, API, Sicherheit, Design, Tests, Wissensoptimierung, Warm-up und Dateiliste auf FastAPI umgestellt. |
 | `results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
-| `tests.csv`, `wissen/*`, `start_llama.bat` | **unverändert** | Testfälle, Wissensbasis und llama-Startvorlage bleiben inhaltlich gleich. |
+| `wissen/*` | **geändert** | Fünf Anleitungen gekürzt, sicherer strukturiert und für den Prompt optimiert (Lösungsschritte, Eskalation, Sicherheitsgrenzen). |
+| `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 1 -t 6 -tb 6 -fa on` für mehr Kontext, besseren Prompt-Cache und schnellere Prompt-Verarbeitung. |
+| `tests.csv` | **unverändert** | Testfälle und erwartete Stichwörter bleiben gleich. |
 
 ---
 
 ## 10. Bekannte Grenzen
 
-- Der echte llama-server war in dieser Umgebung nicht verfügbar; alle Aussagen zu Antwortqualität und Latenz beziehen sich auf den **Mock**.
+- Der echte Modellbetrieb wurde mit **einer WLAN-Stichprobe** geprüft; die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
+- Die erste Antwort auf CPU dauert mit fester Kategorie und leerem Cache ca. **6 Sekunden bis zum ersten Token**; mit Kategorie-Warm-up ca. **2,8 Sekunden**. Bei „Automatisch“ kommt die Klassifizierung hinzu.
+- Der Modellstart dauert einmalig ca. **30 Sekunden** (2-GB-Modell auf CPU).
+- Qwen2.5-3B-Instruct Q4_K_M ist ein kleines Modell. Für bessere Formulierungen wäre ein 7B-Modell nötig, das auf CPU deutlich langsamer ist.
 - Die Wissensdateien sind **ENTWÜRFE** und müssen vom Team gegen offizielle Quellen geprüft werden.
 - Die Tokens/s-Zahl ist eine Näherung (gezählte Stream-Chunks bzw. Wörter), da der llama-server je nach Version keine exakte Token-Statistik im Stream liefert.
 - Die Oberfläche wurde headless mit Edge geprüft; ein Test mit echter Bildschirmtastatur auf einem physischen Smartphone steht noch aus.

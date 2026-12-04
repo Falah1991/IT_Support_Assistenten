@@ -22,5 +22,9 @@ if not exist "%LLAMA_EXE%" (
     exit /b 1
 )
 
-"%LLAMA_EXE%" -m "%MODELL_PFAD%" --host 127.0.0.1 --port 8080 -c 4096
+REM -c 8192: mehr Kontext fuer Wissensbasis + Verlauf
+REM -np 1:   nur ein Slot -> besserer Prompt-Cache fuer die Einzelplatz-App
+REM -t/-tb:  an die physische Kernzahl des Laptops anpassen (hier 6 Kerne)
+REM -fa on:  Flash Attention (auf diesem Build getestet)
+"%LLAMA_EXE%" -m "%MODELL_PFAD%" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -t 6 -tb 6 -fa on
 pause

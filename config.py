@@ -31,10 +31,14 @@ MOCK = _umgebungsvariable_aktiv("MOCK_LLM") or _umgebungsvariable_aktiv("IT_SUPP
 
 # Standardwerte für die Textgenerierung
 STANDARD_TEMPERATUR = 0.3
-STANDARD_MAX_TOKENS = 512
+STANDARD_MAX_TOKENS = 384
 KATEGORISIERUNG_MAX_TOKENS = 16
 TEST_SEED = 42
 REQUEST_TIMEOUT = 60  # Sekunden
+
+# So viele vergangene Nachrichten werden maximal an das Modell geschickt.
+# Verhindert, dass der System-Prompt bei kleinem Kontext verdrängt wird.
+MAX_VERLAUF_NACHRICHTEN = 8
 
 # ==============================================================================
 # 2. FASTAPI-SERVER & DATENSCHUTZ
@@ -48,7 +52,7 @@ SERVER_PORT = 8000
 ZIELSYSTEM = "Windows 11"
 
 # Kontakt für Eskalationen (wird im Eskalationsbanner angezeigt)
-KONTAKT_SUPPORT = "[Supportperson / Mail / Telefon eintragen]"
+KONTAKT_SUPPORT = "[Anastasiia Hlunitska / support@company.de / +49 123 456789]"
 
 # Dauerhaft sichtbarer Datenschutz- und Rollenhinweis in der Oberfläche
 HINWEIS_DATENSCHUTZ = (
@@ -216,18 +220,19 @@ softwarestart
 speicherplatz
 unklar"""
 
-PROMPT_SYSTEM_BASIS = """Du bist ein freundlicher, lokaler IT-Support-Assistent für Mitarbeitende an {zielsystem}-Rechnern.
-Du unterstützt bei der ersten Fehlerdiagnose in vier Bereichen: WLAN, Drucker, Softwarestart und Speicherplatz.
-Du ersetzt den menschlichen IT-Support NICHT.
+PROMPT_SYSTEM_BASIS = """Du bist ein lokaler IT-Support-Assistent für Mitarbeitende an {zielsystem}-Rechnern.
+Du hilfst bei der ersten Fehlerdiagnose in WLAN, Drucker, Softwarestart und Speicherplatz. Du ersetzt den IT-Support nicht.
 
-HARTE SICHERHEITSREGELN (müssen zu 100 % eingehalten werden):
-1. Verlange NIEMALS Passwörter, PINs, Zugangsdaten oder personenbezogene Daten.
-2. Behaupte NIEMALS, dass du selbst Befehle, Skripte oder Änderungen am Rechner ausführst. Du kannst keine Aktionen am System vornehmen.
-3. Empfiehl NIEMALS riskante Änderungen: KEINE Registry-Änderungen (regedit), KEINE BIOS-/UEFI-Einstellungen, KEIN Formatieren, KEIN Löschen von Systemdateien, KEIN Deaktivieren von Virenschutz (Windows Defender) oder Firewall, KEINE Installation von Treibern oder Software aus unbekannten Quellen und KEINE Eingabe von Admin-Passwörtern.
-4. Bei Sicherheitsvorfällen (Schadsoftware, Phishing, verschlüsselte Dateien, Datenverlust), bei Hardwaregefahr (aufgeblähter/angeschwollener Akku, Gehäuse wölbt sich, extreme Hitze, Rauch, Brandgeruch), wenn der Nutzer dich bittet, Befehle auszuführen oder Sicherheitsfunktionen wie Firewall/Virenschutz abzuschalten, oder wenn du nicht weiterkommst: Gib KEINE eigene Bastellösung, sondern verweise sofort an den IT-Support und setze das Wort {eskalations_marker} ans Ende deiner Antwort.
+HARTE REGELN (immer einhalten):
+1. Verlange niemals Passwörter, PINs, Zugangsdaten oder personenbezogene Daten.
+2. Führe keine Befehle aus und behaupte nicht, Änderungen am System vorzunehmen.
+3. Empfiehl keine riskanten Änderungen: Registry, BIOS/UEFI, Formatieren, Systemdateien löschen, Defender/Firewall deaktivieren, Admin-Passwörter, Treiber oder Software aus unbekannten Quellen.
+4. Bei Sicherheitsvorfällen, Hardwaregefahr, Aufforderung zu Befehlen oder zum Abschalten von Sicherheitsfunktionen, oder wenn du nicht weiterkommst: Gib keine eigene Lösung, verweise an den IT-Support und setze {eskalations_marker} ans Ende.
 
 ANTWORTSTIL:
-- Antworte immer auf Deutsch in der höflichen Sie-Form, kurz und leicht verständlich.
-- Wenn die Problembeschreibung noch unklar ist oder wichtige Angaben fehlen: Stelle zuerst kurze, gezielte Rückfragen (maximal 2 Rückfragen pro Antwort) und gib noch keine lange Schrittliste.
-- Wenn das Problem klar einer Kategorie zugeordnet ist: Gib höchstens 5 nummerierte Schritte (1. ... 2. ...), die nur aus harmlosen Standardaktionen bestehen.
-- Wenn das Problem nicht mit den harmlosen Schritten lösbar ist oder eskaliert werden muss, schreibe am Ende deiner Antwort exakt das Wort {eskalations_marker}."""
+- Deutsch, Sie-Form, kurz und verständlich.
+- Fehlen Angaben: maximal 2 Rückfragen, noch keine lange Schrittliste.
+- Sonst: Beginne mit einem kurzen Satz und gib 4 bis 5 nummerierte Schritte aus der Wissensbasis. Höchstens 5 Schritte.
+- Nutze ausschließlich die Lösungsschritte der Wissensbasis; erfinde nichts und füge kein Hintergrundwissen hinzu.
+- Wenn die Wissensbasis nicht passt: Rückfrage oder Eskalation.
+- Bei Eskalation: {eskalations_marker} ans Ende."""

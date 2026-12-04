@@ -142,6 +142,17 @@ def test_fehlerfall_llama_nicht_erreichbar(monkeypatch):
     assert "nicht erreichbar" in ereignis_liste[0]["meldung"]
 
 
+def test_warmup_gueltig():
+    antwort = client.post("/api/warmup", json={"kategorie": "wlan", "wissensbasis": True})
+    assert antwort.status_code == 200
+    assert antwort.json()["ok"] is True
+
+
+def test_warmup_validierung():
+    assert client.post("/api/warmup", json={"kategorie": "Automatisch"}).status_code == 422
+    assert client.post("/api/warmup", json={"kategorie": "unbekannt"}).status_code == 422
+
+
 def test_sicherheits_header_und_keine_cookies():
     antwort = client.get("/")
     assert antwort.status_code == 200

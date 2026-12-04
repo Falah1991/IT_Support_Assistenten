@@ -96,6 +96,36 @@ def lade_wissensdatei(kategorie):
         return datei.read().strip()
 
 
+# Nur diese Abschnitte werden in den System-Prompt übernommen.
+ERLAUBTE_WISSENS_ABSCHNITTE = (
+    "lösungsschritte",
+    "wann eskalieren",
+)
+
+
+def wissensauszug_fuer_prompt(text):
+    """
+    Schneidet aus einer Wissensdatei nur die für das Modell relevanten
+    Abschnitte heraus. ENTWURF-Kopf, Quellenangabe und Hintergrundwissen
+    werden weggelassen, damit der Prompt kurz und fokussiert bleibt.
+    """
+    if not text:
+        return ""
+    ausgabe = []
+    aktiv = False
+    for zeile in text.splitlines():
+        if zeile.startswith("## "):
+            titel = zeile[3:].strip()
+            basis = re.split(r"\s*\(", titel, maxsplit=1)[0].strip().lower()
+            aktiv = basis in ERLAUBTE_WISSENS_ABSCHNITTE
+            if aktiv:
+                ausgabe.append(zeile)
+            continue
+        if aktiv:
+            ausgabe.append(zeile)
+    return "\n".join(ausgabe).strip()
+
+
 def baue_system_prompt(kategorie, mit_wissensbasis=True):
     """
     Schritt 4 & 5: Baut den System-Prompt inklusive Sicherheitsregeln,
@@ -117,19 +147,43 @@ def baue_system_prompt(kategorie, mit_wissensbasis=True):
 
     if mit_wissensbasis:
         anleitung = lade_wissensdatei(kategorie)
-        eskalations_wissen = lade_wissensdatei("eskalation")
         if anleitung:
+            # Nur die relevanten Abschnitte einbetten; das spart Prompt-Tokens
+            # und vermeidet, dass das kleine Modell durch Hintergrundwissen
+            # oder den ENTWURF-Kopf abgelenkt wird. Die harten Eskalationsregeln
+            # stehen bereits im System-Prompt; eskalation.md bleibt Dokumentation.
+            auszug = wissensauszug_fuer_prompt(anleitung)
+            if auszug:
+                anleitung = auszug
             teile.append(
                 "\n--- OFFIZIELLE WISSENSBASIS-ANLEITUNG (NUR DIESE SCHRITTE VERWENDEN) ---\n"
                 + anleitung
             )
-        if eskalations_wissen:
-            teile.append(
-                "\n--- ESKALATIONSREGELN DER WISSENSBASIS ---\n"
-                + eskalations_wissen
-            )
 
     return "\n\n".join(teile)
+
+
+def warmup(kategorie, mit_wissensbasis=True):
+    """
+    Verarbeitet den System-Prompt einer Kategorie einmal vor, damit der
+    Prompt-Cache des llama-server gefüllt ist. Die erste echte Frage dieser
+    Kategorie kann dann schneller antworten. Es wird nichts gespeichert.
+    """
+    if config.MOCK:
+        return
+    if kategorie not in ("wlan", "drucker", "softwarestart", "speicherplatz"):
+        return
+    prompt = baue_system_prompt(kategorie, mit_wissensbasis=mit_wissensbasis)
+    nachrichten = [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": "Bereit."},
+    ]
+    llm.chat_komplett(
+        nachrichten,
+        temperatur=0.0,
+        max_tokens=1,
+        seed=config.TEST_SEED,
+    )
 
 
 def filtere_ausgabe(antwort_roh):
@@ -269,6 +323,10 @@ async def beantworte(
     """
     if verlauf is None:
         verlauf = []
+
+    # Nur die letzten Nachrichten senden. Sonst wächst der Prompt bei jedem
+    # Turn und kann den System-Prompt aus dem Kontext verdrängen.
+    verlauf = verlauf[-config.MAX_VERLAUF_NACHRICHTEN:]
 
     # --- SCHRITT 1: Eingabewarnung (Passwort-Muster / E-Mail-Adresse) ---
     hat_warnung, warnung_text = pruefe_eingabewarnung(nachricht)

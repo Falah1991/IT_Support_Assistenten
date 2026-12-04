@@ -13,7 +13,7 @@ const escalationBanner = $("escalationBanner"), escalationText = $("escalationTe
 const connectionNotice = $("connectionNotice"), connectionNoticeTitle = $("connectionNoticeTitle");
 const connectionNoticeText = $("connectionNoticeText"), retryStatusBtn = $("retryStatusBtn");
 const serverStatus = $("serverStatus"), statusDot = $("statusDot"), statusText = $("statusText");
-const recognizedCategory = $("recognizedCategory"), chips = Array.from(document.querySelectorAll(".chip"));
+const recognizedCategory = $("recognizedCategory"), warmupStatus = $("warmupStatus"), chips = Array.from(document.querySelectorAll(".chip"));
 const settingsToggle = $("settingsToggle"), settingsPanel = $("settingsPanel");
 const knowledgeToggle = $("knowledgeToggle"), temperature = $("temperature"), temperatureValue = $("temperatureValue");
 const maxTokens = $("maxTokens"), maxTokensValue = $("maxTokensValue"), privacyText = $("privacyText");
@@ -24,7 +24,7 @@ const HINWEIS = {
   backend: ["Backend nicht erreichbar.", "Bitte starten Sie das Backend mit „python server.py“ und prüfen Sie http://127.0.0.1:8000."],
   modell: ["Sprachmodell nicht erreichbar.", "Bitte starten Sie den llama-server auf Port 8080 oder starten Sie das Backend mit MOCK_LLM=1."],
 };
-const z = { verlauf: [], kategorie: "Automatisch", manuell: false, anzeigeKategorie: null, warnung: false, laeuft: false, kontakt: "", naheUnten: true, initialisiert: false };
+const z = { verlauf: [], kategorie: "Automatisch", manuell: false, anzeigeKategorie: null, warnung: false, laeuft: false, kontakt: "", naheUnten: true, initialisiert: false, warmupTimer: null };
 
 /* ---------------------------------------------------------------- Helfer */
 
@@ -287,8 +287,30 @@ async function holeStatus() {
   } catch { setzeStatus(false, "Server nicht erreichbar"); zeigeVerbindung("backend"); }
 }
 
+async function warmupKategorie(kategorie) {
+  if (z.laeuft) return;
+  warmupStatus.hidden = false;
+  warmupStatus.textContent = `${LABEL[kategorie] || kategorie} wird vorbereitet …`;
+  try {
+    const antwort = await fetch("/api/warmup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kategorie, wissensbasis: knowledgeToggle.checked }),
+    });
+    const daten = await antwort.json().catch(() => ({}));
+    warmupStatus.textContent = antwort.ok && daten.ok
+      ? "Kategorie vorgeladen – erste Antwort kommt schneller."
+      : "Vorladen nicht möglich.";
+  } catch {
+    warmupStatus.textContent = "Vorladen nicht möglich.";
+  }
+  setTimeout(() => { warmupStatus.hidden = true; }, 5000);
+}
+
 function neuesProblem() {
   if (z.laeuft) return;
+  clearTimeout(z.warmupTimer);
+  warmupStatus.hidden = true;
   z.verlauf = []; z.warnung = false; z.anzeigeKategorie = null;
   leereChat(); emptyState.hidden = false; escalationBanner.hidden = true; versteckeEingabewarnung();
   settingsPanel.hidden = true; settingsToggle.setAttribute("aria-expanded", "false");
@@ -309,7 +331,17 @@ messageInput.addEventListener("keydown", (ereignis) => {
 });
 messageInput.addEventListener("input", () => { aktualisiereZeichenzaehler(); vergroessereEingabe(); });
 chat.addEventListener("scroll", () => { z.naheUnten = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; });
-chips.forEach((chip) => chip.addEventListener("click", () => { if (!z.laeuft) setzeKategorie(chip.dataset.kategorie, true); }));
+chips.forEach((chip) => chip.addEventListener("click", () => {
+  if (z.laeuft) return;
+  const kategorie = chip.dataset.kategorie;
+  setzeKategorie(kategorie, true);
+  clearTimeout(z.warmupTimer);
+  if (kategorie === "Automatisch") {
+    warmupStatus.hidden = true;
+  } else {
+    z.warmupTimer = setTimeout(() => warmupKategorie(kategorie), 350);
+  }
+}));
 document.querySelectorAll(".example-card").forEach((karte) => karte.addEventListener("click", () => senden(karte.dataset.beispiel)));
 newProblemBtn.addEventListener("click", neuesProblem);
 retryStatusBtn.addEventListener("click", holeStatus);

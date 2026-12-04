@@ -359,6 +359,9 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
         "temperature": float(temperatur),
         "max_tokens": int(max_tokens),
         "stream": True,
+        # llama.cpp-Extension: erlaubt die Wiederverwendung des Prompt-Caches
+        # bei Folgeanfragen, damit der lange System-Prompt nicht neu berechnet wird.
+        "cache_prompt": True,
     }
     if seed is not None:
         nutzdaten["seed"] = int(seed)
@@ -380,10 +383,17 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
 
     chunk_zaehler = 0
     try:
-        for rohzeile in mit_stream.iter_lines(decode_unicode=True):
+        # llama-server sendet text/event-stream oft ohne charset. Würde requests
+        # die Zeilen mit decode_unicode=True lesen, würden UTF-8-Bytes als
+        # ISO-8859-1 interpretiert ("Prüfen" -> "PrÃ¼fen"). Deshalb lesen wir
+        # die Zeilen als Bytes und dekodieren sie selbst als UTF-8.
+        for rohzeile in mit_stream.iter_lines(decode_unicode=False):
             if not rohzeile:
                 continue
-            zeile = rohzeile.strip()
+            if isinstance(rohzeile, bytes):
+                zeile = rohzeile.decode("utf-8", errors="replace").strip()
+            else:
+                zeile = rohzeile.strip()
             if not zeile.startswith("data:"):
                 continue
             daten_str = zeile[len("data:"):].strip()

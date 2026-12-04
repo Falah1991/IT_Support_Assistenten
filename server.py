@@ -14,6 +14,7 @@ Wichtige Eigenschaften:
 - Bindet ausschließlich an 127.0.0.1:8000 und setzt keine Cookies.
 """
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -118,6 +119,20 @@ class ChatAnfrage(BaseModel):
 # Endpunkte
 # ==============================================================================
 
+class WarmupAnfrage(BaseModel):
+    """JSON-Body für POST /api/warmup."""
+    kategorie: str
+    wissensbasis: bool = True
+
+    @field_validator("kategorie")
+    @classmethod
+    def kategorie_gueltig(cls, wert):
+        """Nur die vier konkreten Problemkategorien vorwärmen."""
+        if wert not in ("wlan", "drucker", "softwarestart", "speicherplatz"):
+            raise ValueError("Ungültige Kategorie für den Warm-up.")
+        return wert
+
+
 @app.get("/")
 def startseite():
     """Liefert die HTML-Oberfläche aus static/index.html."""
@@ -187,6 +202,24 @@ async def _ereignis_strom(anfrage: ChatAnfrage):
             "Es ist ein unerwarteter interner Fehler aufgetreten. "
             "Bitte versuchen Sie es erneut oder wenden Sie sich an den IT-Support."
         )
+
+
+@app.post("/api/warmup")
+async def api_warmup(anfrage: WarmupAnfrage):
+    """
+    Verarbeitet den System-Prompt der gewählten Kategorie einmal vor, damit
+    der Prompt-Cache von llama.cpp gefüllt ist. Es wird nichts gespeichert.
+    """
+    try:
+        await asyncio.to_thread(
+            logik.warmup,
+            anfrage.kategorie,
+            anfrage.wissensbasis,
+        )
+        return {"ok": True}
+    except Exception as fehler:  # noqa: BLE001 - Oberfläche soll nicht abbrechen
+        logger.warning("Warm-up fehlgeschlagen: %s", type(fehler).__name__)
+        return {"ok": False}
 
 
 @app.post("/api/chat")

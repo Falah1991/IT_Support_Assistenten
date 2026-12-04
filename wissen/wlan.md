@@ -3,40 +3,32 @@
 ENTWURF, vom Team gegen offizielle Quellen zu prüfen
 Geprüft von:
 Datum:
-Quelle: Microsoft Support, Artikel "Beheben von Problemen mit der WLAN-Verbindung in Windows" (sinngemäß überarbeitet)
+Quelle: Microsoft Support, „Beheben von Problemen mit der WLAN-Verbindung in Windows“ (sinngemäß überarbeitet)
 
 ## Typische Ursachen
+- Flugmodus oder WLAN ist ausgeschaltet; WLAN-Schalter am Notebook aus.
+- Gespeichertes Netzwerk ist fehlerhaft oder die Verbindung hängt.
+- Schwaches Signal durch Entfernung oder Hindernisse.
+- Router oder Internetanschluss gestört; mehrere Geräte betroffen.
+- WLAN-Adapter oder Treiber defekt (dann Support).
 
-- WLAN oder Flugzeugmodus ausgeschaltet, WLAN-Schalter am Notebook aus.
-- Gespeichertes Netzwerk fehlerhaft, Verbindung hängt.
-- Schwaches Signal (zu weit vom Router, Hindernisse).
-- Problem am Router oder Internetanschluss: Gerät ist mit dem WLAN verbunden, aber "Kein Internet".
-- Problem am Gerät selbst (WLAN-Adapter, Treiber), siehe Eskalation.
-
-## Wichtige Rückfragen (maximal 2 pro Antwort)
-
-1. Was zeigt das Netzwerksymbol in der Taskleiste (nicht verbunden, verbunden aber "Kein Internet", gar kein WLAN sichtbar), und ist die WLAN-Option in den Einstellungen vorhanden?
-2. Betrifft es nur dieses Gerät oder auch andere (z.B. Smartphone im selben WLAN)? Ist es ein Firmennetz oder ein privates Netz?
+## Wichtige Rückfragen (maximal 2)
+1. Was zeigt die Taskleiste: Flugzeug, Weltkugel/„Kein Internet“ oder WLAN mit Signal?
+2. Betrifft es nur Ihr Gerät oder auch andere Geräte im selben WLAN?
 
 ## Lösungsschritte
+1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
+2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
+3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
+4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
+5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
 
-1. Status prüfen: In der Taskleiste das Netzwerksymbol anklicken. Ist WLAN eingeschaltet? Steht beim Netzwerk "Verbunden"? Unter Einstellungen > Netzwerk & Internet > Flugzeugmodus muss der Flugzeugmodus aus sein. Bei manchen Notebooks gibt es zusätzlich einen WLAN-Schalter oder eine Funktionstaste.
-2. Netzwerk vergessen und neu verbinden: Einstellungen > Netzwerk & Internet > WLAN > Bekannte Netzwerke verwalten > Netzwerk wählen > "Vergessen". Danach das Netzwerk erneut auswählen und verbinden. Das WLAN-Kennwort gibt der Nutzer nur selbst in Windows ein. Bei Firmen-WLAN nur, wenn die Anmeldedaten bekannt sind, sonst den Support fragen.
-3. Anderes Frequenzband und anderes Gerät testen: Zeigt die Liste ein 2,4-GHz- und ein 5-GHz-Netzwerk, das jeweils andere ausprobieren. Außerdem prüfen, ob ein anderes Gerät (z.B. Smartphone) im selben WLAN funktioniert. Dann liegt das Problem eher am Computer, sonst am Router oder Internetanschluss.
-4. Windows-Netzwerkproblembehandlung ausführen: in der Hilfe-App die automatische Problembehandlung für Netzwerk und Internet starten.
-5. Neustart: PC neu starten. Nur bei einem eigenen, privaten Router zusätzlich den Router vom Strom trennen, mindestens 30 Sekunden warten, wieder anschließen und einige Minuten bis zum vollständigen Start warten. Im Firmennetz keine Router neu starten (trennt alle Nutzer).
+## Wann eskalieren
+- Mehrere Mitarbeitende oder Geräte sind betroffen (zentraler Ausfall).
+- Keine WLAN-Netzwerke sichtbar oder WLAN-Adapter fehlt.
+- VPN, Zertifikat, Netzwerkschlüssel oder Administratorrechte sind nötig.
+- Router, Modem oder Netzwerkdose müssen geprüft oder neu gestartet werden.
+- Die Schritte helfen nicht oder die Verbindung bricht ständig ab.
 
-## Hintergrundwissen (nur erklären, nicht als Anleitung empfehlen)
-
-- "Kein Internet" bei verbundenem WLAN heißt: Verbindung zum Router steht, aber kein Internetzugriff. Windows prüft das mit einer kleinen Anfrage ins Internet.
-- Eine IP-Adresse, die mit 169.254 beginnt, bedeutet, dass der PC keine Adresse vom Router bekommen hat (Router oder DHCP prüfen lassen).
-- Die folgenden Maßnahmen sind Support-Aufgaben (Administratorrechte, Risiko für die Einrichtung): Netzwerkbefehle (netsh, ipconfig) in der Eingabeaufforderung, Netzwerkadaptertreiber deinstallieren oder aktualisieren, Netzwerkzurücksetzung (entfernt alle Adapter und Einstellungen, VPN muss neu eingerichtet werden), Proxy-, DNS- und IP-Einstellungen ändern, Energieverwaltung des Adapters im Geräte-Manager, WLAN-Kanal, Firmware oder Werkseinstellung am Router.
-
-## Wann eskalieren (an die Supportperson verweisen)
-
-- Nach den Schritten besteht weiterhin keine Verbindung oder die Verbindung bricht ständig ab.
-- Die WLAN-Option fehlt, es werden keine Netzwerke gefunden, oder der WLAN-Adapter wird nicht erkannt (mögliches Treiber- oder Hardwareproblem).
-- Mehrere Geräte oder Nutzer sind betroffen (Router, Firmennetz, Internetanbieter).
-- Anmeldung am WLAN scheitert trotz richtigem Kennwort, oder bei Firmen-WLAN (Anmeldedaten, Zertifikat). Niemals nach dem Kennwort fragen.
-- Eine der Maßnahmen aus der Support-Liste oben wäre nötig, oder Windows verlangt Administratorrechte.
-- Unbekannte Netzwerke, unerwartete Umleitungen oder Warnungen im Browser (Verdacht auf Sicherheitsvorfall).
+## Sicherheitsgrenzen
+Keine Admin-Eingabeaufforderung, keine Befehle (netsh/ipconfig), keine Treiber-Deinstallation, keinen Netzwerk-Reset und keine Registry-/BIOS-/Firewall-Änderungen. Das ist Support-Aufgabe.
