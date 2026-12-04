@@ -476,6 +476,16 @@ async def beantworte(
         f"Eskalation={eskalation_durch or 'nein'})"
     )
 
+    retrieval.protokolliere_anfrage(
+        kategorie=kategorie_erkannt,
+        treffer=treffer,
+        suchdauer=suchdauer,
+        ttft=letzte_metriken.get("zeit_bis_erstem_token", 0.0),
+        gesamt=letzte_metriken.get("gesamtzeit", 0.0),
+        frage=nachricht,
+        kontext_zeichen=len(kontext),
+    )
+
     yield _ende_ereignis(
         antwort_roh=gefiltert["antwort_roh"],
         antwort_final=gefiltert["antwort_final"],

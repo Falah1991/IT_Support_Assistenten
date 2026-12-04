@@ -20,8 +20,10 @@ import pickle
 import re
 import time
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
+import config
 import retrieval_config as cfg
 import chunk_markdown
 
@@ -317,6 +319,38 @@ def baue_kontext(treffer, max_chars=None):
         teile.append(block)
         zeichen += len(block)
     return "\n\n".join(teile)
+
+
+def protokolliere_anfrage(kategorie, treffer, suchdauer, ttft, gesamt,
+                          frage, kontext_zeichen=0):
+    """
+    Schreibt einen datensparsamen JSONL-Eintrag. Der Fragetext wird nicht
+    gespeichert, nur Länge und SHA-256-Hash.
+    """
+    if not cfg.LOG_AKTIV:
+        return
+    frage = frage or ""
+    eintrag = {
+        "zeitpunkt": datetime.now(timezone.utc).isoformat(),
+        "kategorie": kategorie,
+        "treffer": [
+            {"id": t.get("id"), "score": t.get("score")}
+            for t in (treffer or [])
+        ],
+        "suchdauer_ms": round(float(suchdauer) * 1000, 2),
+        "ttft_s": round(float(ttft), 3),
+        "gesamt_s": round(float(gesamt), 3),
+        "frage_len": len(frage),
+        "frage_hash": hashlib.sha256(frage.encode("utf-8")).hexdigest(),
+        "kontext_zeichen": int(kontext_zeichen),
+        "mock": bool(config.MOCK),
+    }
+    try:
+        with cfg.LOG_DATEI.open("a", encoding="utf-8") as datei:
+            datei.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+    except OSError:
+        # Logging darf die Chat-Anfrage nie blockieren.
+        pass
 
 
 def suche_mit_kontext(frage, top_k=None, min_score=None, quelle=None,

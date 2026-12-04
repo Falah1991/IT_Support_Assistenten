@@ -2,6 +2,8 @@
 test_retrieval.py - Tests für Tokenisierung, Synonyme, Themenfilter und BM25-Suche.
 """
 
+import json
+
 import chunk_markdown
 import logik
 import retrieval
@@ -115,3 +117,28 @@ def test_chunking_rebuild_bei_dateiaenderung(tmp_path, monkeypatch):
     assert chunk_markdown.muss_neu_gebaut_werden() is True
     chunk_markdown.baue_chunks()
     assert chunk_markdown.muss_neu_gebaut_werden() is False
+
+
+def test_logging_ohne_volltext(tmp_path, monkeypatch):
+    logdatei = tmp_path / "retrieval_log.jsonl"
+    monkeypatch.setattr(cfg, "LOG_AKTIV", True)
+    monkeypatch.setattr(cfg, "LOG_DATEI", logdatei)
+
+    frage = "Mein Passwort: geheim123"
+    retrieval.protokolliere_anfrage(
+        kategorie="wlan",
+        treffer=[{"id": "wlan::loesungsschritte::1", "score": 1.23}],
+        suchdauer=0.01,
+        ttft=0.2,
+        gesamt=1.0,
+        frage=frage,
+        kontext_zeichen=120,
+    )
+
+    text = logdatei.read_text(encoding="utf-8")
+    assert "geheim123" not in text
+    eintrag = json.loads(text.strip())
+    assert eintrag["frage_len"] == len(frage)
+    assert len(eintrag["frage_hash"]) == 64
+    assert eintrag["treffer"][0]["id"] == "wlan::loesungsschritte::1"
+    assert eintrag["suchdauer_ms"] == 10.0
