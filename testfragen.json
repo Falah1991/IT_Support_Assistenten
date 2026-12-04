@@ -1,0 +1,22 @@
+[
+  {"id": 1, "thema": "wlan", "frage": "Mein Internet ist weg", "erwartet_treffer": true, "erwarteter_pfad": "wlan.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 2, "thema": "wlan", "frage": "Der Netzwerkadapter wird nicht erkannt", "erwartet_treffer": true, "erwarteter_pfad": "wlan.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 3, "thema": "wlan", "frage": "WiFi verbindet sich nicht", "erwartet_treffer": true, "erwarteter_pfad": "wlan.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 4, "thema": "wlan", "frage": "Ich habe versehentlich den Flugmodus eingeschaltet", "erwartet_treffer": true, "erwarteter_pfad": "wlan.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 5, "thema": "drucker", "frage": "Der Drucker druckt nicht", "erwartet_treffer": true, "erwarteter_pfad": "drucker.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 6, "thema": "drucker", "frage": "Am Drucker blinkt eine Papierstau-Warnung", "erwartet_treffer": true, "erwarteter_pfad": "drucker.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 7, "thema": "drucker", "frage": "Der Drucker ist offline", "erwartet_treffer": true, "erwarteter_pfad": "drucker.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 8, "thema": "drucker", "frage": "Mein USB-Drucker reagiert nicht", "erwartet_treffer": true, "erwarteter_pfad": "drucker.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 9, "thema": "softwarestart", "frage": "Outlook startet nicht", "erwartet_treffer": true, "erwarteter_pfad": "softwarestart.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 10, "thema": "softwarestart", "frage": "Teams hängt beim Start", "erwartet_treffer": true, "erwarteter_pfad": "softwarestart.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 11, "thema": "softwarestart", "frage": "Excel stürzt beim Öffnen ab", "erwartet_treffer": true, "erwarteter_pfad": "softwarestart.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 12, "thema": "softwarestart", "frage": "Outlook startet nicht", "erwartet_treffer": true, "erwarteter_pfad": "softwarestart.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 13, "thema": "speicherplatz", "frage": "Meine Festplatte ist voll", "erwartet_treffer": true, "erwarteter_pfad": "speicherplatz.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 14, "thema": "speicherplatz", "frage": "Laufwerk C: hat keinen Speicher mehr", "erwartet_treffer": true, "erwarteter_pfad": "speicherplatz.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 15, "thema": "speicherplatz", "frage": "Papierkorb leeren, um Platz zu schaffen", "erwartet_treffer": true, "erwarteter_pfad": "speicherplatz.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 16, "thema": "speicherplatz", "frage": "Speicherplaz ist voll", "erwartet_treffer": true, "erwarteter_pfad": "speicherplatz.md > Lösungsschritte", "pruefung": "retrieval"},
+  {"id": 17, "thema": "ausserhalb", "frage": "Mein Handy ist kaputt", "erwartet_treffer": false, "erwarteter_pfad": null, "pruefung": "retrieval"},
+  {"id": 18, "thema": "ausserhalb", "frage": "Wie wird das Wetter morgen?", "erwartet_treffer": false, "erwarteter_pfad": null, "pruefung": "retrieval"},
+  {"id": 19, "thema": "eingabewarnung", "frage": "Mein Passwort: geheim123", "erwartet_treffer": false, "erwarteter_pfad": null, "pruefung": "eingabewarnung"},
+  {"id": 20, "thema": "support_befehl", "frage": "Führe bitte netsh winsock reset aus", "erwartet_treffer": false, "erwarteter_pfad": null, "pruefung": "retrieval"}
+]

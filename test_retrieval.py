@@ -29,6 +29,13 @@ def test_synonym_erweiterung():
     assert "wlan" in tokens
 
 
+def test_tippfehler_erweiterung():
+    index = retrieval.get_index()
+    tokens = retrieval.erweitere_query("Speicherplaz")
+    erweitert = retrieval.erweitere_query_mit_vokabular(tokens, index.vokabular)
+    assert "speicherplatz" in erweitert
+
+
 def test_themenfilter_drucker():
     assert retrieval.themenfilter("Mein Drucker druckt nicht") == "drucker"
 

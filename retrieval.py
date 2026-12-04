@@ -111,15 +111,21 @@ def erweitere_query_mit_vokabular(tokens: list, vokabular: set) -> list:
     for token in tokens:
         if token in vokabular:
             continue
-        # Tippfehler
-        naehe = difflib.get_close_matches(token, vokabular_sortiert, n=1, cutoff=cfg.TYPOSCHWELLE)
-        ergebnis.extend(naehe)
+        # Tippfehler nur bei längeren Wörtern, damit kurze Wörter nicht
+        # versehentlich auf ähnliche Fachbegriffe abgebildet werden.
+        if len(token) >= cfg.KOMPOSITA_MIN_LAENGE:
+            naehe = difflib.get_close_matches(
+                token, vokabular_sortiert, n=1, cutoff=cfg.TYPOSCHWELLE
+            )
+            ergebnis.extend(naehe)
         # Teilwort / Kompositum
         if len(token) >= cfg.KOMPOSITA_MIN_LAENGE:
             treffer = [
                 wort
                 for wort in vokabular_sortiert
-                if (token in wort or wort in token) and abs(len(wort) - len(token)) >= 2
+                if len(wort) >= 4
+                and (token in wort or wort in token)
+                and abs(len(wort) - len(token)) >= 2
             ][:3]
             ergebnis.extend(treffer)
     return ergebnis
@@ -291,7 +297,11 @@ def themenfilter(frage: str):
                     if begriff_token == token:
                         gefunden = True
                         break
-                    if len(begriff_token) >= 5 and (begriff_token in token or token in begriff_token):
+                    if (
+                        len(begriff_token) >= 5
+                        and len(token) >= 4
+                        and (begriff_token in token or token in begriff_token)
+                    ):
                         gefunden = True
                         break
                 if not gefunden:
