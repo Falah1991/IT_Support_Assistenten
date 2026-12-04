@@ -17,6 +17,7 @@ Wichtige Eigenschaften:
 import asyncio
 import json
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -31,14 +32,32 @@ import logik
 
 BASIS_ORDNER = Path(__file__).resolve().parent
 STATIC_ORDNER = BASIS_ORDNER / "static"
+logger = logging.getLogger("it_support")
+
+
+async def _startup_warmup():
+    """Wärmt den stabilen System-Prompt im Hintergrund vor."""
+    try:
+        await asyncio.to_thread(logik.warmup)
+    except Exception as fehler:  # noqa: BLE001 - Start darf nicht abbrechen
+        logger.warning("Startup-Warmup fehlgeschlagen: %s", type(fehler).__name__)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Startet den Warm-up, ohne den Serverstart zu blockieren."""
+    if not config.MOCK:
+        asyncio.create_task(_startup_warmup())
+    yield
+
 
 app = FastAPI(
     title="Lokaler IT-Support-Assistent",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
+    lifespan=lifespan,
 )
-logger = logging.getLogger("it_support")
 
 # Statische Dateien (HTML, CSS, JS, Favicon) unter /static ausliefern
 app.mount("/static", StaticFiles(directory=str(STATIC_ORDNER)), name="static")

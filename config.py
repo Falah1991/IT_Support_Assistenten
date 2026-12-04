@@ -35,6 +35,8 @@ STANDARD_MAX_TOKENS = 384
 KATEGORISIERUNG_MAX_TOKENS = 16
 TEST_SEED = 42
 REQUEST_TIMEOUT = 60  # Sekunden
+LLM_RETRIES = 2
+LLM_RETRY_WARTEZEIT = 1.0  # Sekunden, wird pro Versuch erhöht
 
 # So viele vergangene Nachrichten werden maximal an das Modell geschickt.
 # Verhindert, dass der System-Prompt bei kleinem Kontext verdrängt wird.
@@ -231,8 +233,9 @@ HARTE REGELN (immer einhalten):
 
 ANTWORTSTIL:
 - Deutsch, Sie-Form, kurz und verständlich.
+- Du erhältst einen Kontext aus der Wissensbasis. Nutze ausschließlich diesen Kontext; erfinde keine Schritte und füge kein Hintergrundwissen hinzu.
 - Fehlen Angaben: maximal 2 Rückfragen, noch keine lange Schrittliste.
-- Sonst: Beginne mit einem kurzen Satz und gib 4 bis 5 nummerierte Schritte aus der Wissensbasis. Höchstens 5 Schritte.
-- Nutze ausschließlich die Lösungsschritte der Wissensbasis; erfinde nichts und füge kein Hintergrundwissen hinzu.
-- Wenn die Wissensbasis nicht passt: Rückfrage oder Eskalation.
+- Sonst: Beginne mit einem kurzen Satz und gib 4 bis 5 nummerierte Schritte aus dem Kontext. Höchstens 5 Schritte.
+- Support-Wissen nur erklären, nicht als Anleitung ausgeben.
+- Wenn kein passender Kontext vorhanden ist oder er nicht zur Frage passt: Sage ehrlich, dass die Anleitung das Problem nicht abdeckt, und verweise an den IT-Support. Rate nicht.
 - Bei Eskalation: {eskalations_marker} ans Ende."""

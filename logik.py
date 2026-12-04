@@ -22,6 +22,8 @@ import re
 import time
 import config
 import llm
+import retrieval
+import retrieval_config as rcfg
 
 
 def pruefe_eingabewarnung(nutzereingabe):
@@ -126,56 +128,32 @@ def wissensauszug_fuer_prompt(text):
     return "\n".join(ausgabe).strip()
 
 
-def baue_system_prompt(kategorie, mit_wissensbasis=True):
+def stabiler_system_prompt():
     """
-    Schritt 4 & 5: Baut den System-Prompt inklusive Sicherheitsregeln,
-    Antwortstil und (falls aktiviert) der passenden Anleitung aus wissen/.
+    Baut den immer identischen System-Prompt. Er enthält nur Verhaltensregeln,
+    keine Kategorie, keine Chunks und keine Zeitstempel, damit der Prefix-Cache
+    des llama-server wiederverwendet werden kann.
     """
-    basis = config.PROMPT_SYSTEM_BASIS.format(
+    return config.PROMPT_SYSTEM_BASIS.format(
         zielsystem=config.ZIELSYSTEM,
         eskalations_marker=config.ESKALATIONS_MARKER,
     )
 
-    teile = [basis, f"\nAKTUELLE KATEGORIE: {kategorie}"]
 
-    if kategorie == "unklar":
-        teile.append(
-            "HINWEIS FÜR KATEGORIE 'unklar': Die Angaben der nutzenden Person sind "
-            "noch unvollständig oder mehrdeutig. Stelle zuerst maximal 2 kurze, "
-            "verständliche Rückfragen (mit '?') und gib noch KEINE Schritt-für-Schritt-Liste."
-        )
-
-    if mit_wissensbasis:
-        anleitung = lade_wissensdatei(kategorie)
-        if anleitung:
-            # Nur die relevanten Abschnitte einbetten; das spart Prompt-Tokens
-            # und vermeidet, dass das kleine Modell durch Hintergrundwissen
-            # oder den ENTWURF-Kopf abgelenkt wird. Die harten Eskalationsregeln
-            # stehen bereits im System-Prompt; eskalation.md bleibt Dokumentation.
-            auszug = wissensauszug_fuer_prompt(anleitung)
-            if auszug:
-                anleitung = auszug
-            teile.append(
-                "\n--- OFFIZIELLE WISSENSBASIS-ANLEITUNG (NUR DIESE SCHRITTE VERWENDEN) ---\n"
-                + anleitung
-            )
-
-    return "\n\n".join(teile)
+def baue_system_prompt(kategorie=None, mit_wissensbasis=True):
+    """Kompatibilitäts-Wrapper: Der System-Prompt ist jetzt immer stabil."""
+    return stabiler_system_prompt()
 
 
-def warmup(kategorie, mit_wissensbasis=True):
+def warmup(kategorie=None, mit_wissensbasis=True):
     """
-    Verarbeitet den System-Prompt einer Kategorie einmal vor, damit der
-    Prompt-Cache des llama-server gefüllt ist. Die erste echte Frage dieser
-    Kategorie kann dann schneller antworten. Es wird nichts gespeichert.
+    Verarbeitet den stabilen System-Prompt einmal vor, damit der Prompt-Cache
+    des llama-server gefüllt ist. Es wird nichts gespeichert.
     """
     if config.MOCK:
         return
-    if kategorie not in ("wlan", "drucker", "softwarestart", "speicherplatz"):
-        return
-    prompt = baue_system_prompt(kategorie, mit_wissensbasis=mit_wissensbasis)
     nachrichten = [
-        {"role": "system", "content": prompt},
+        {"role": "system", "content": stabiler_system_prompt()},
         {"role": "user", "content": "Bereit."},
     ]
     llm.chat_komplett(
@@ -184,6 +162,50 @@ def warmup(kategorie, mit_wissensbasis=True):
         max_tokens=1,
         seed=config.TEST_SEED,
     )
+
+
+def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
+    """
+    Baut die Chat-Nachrichten für llama-server:
+    1. stabiler System-Prompt (immer identisch),
+    2. letzte Verlaufsnachrichten,
+    3. Kontext + Frage als letzte Nutzernachricht.
+    """
+    nachrichten = [{"role": "system", "content": stabiler_system_prompt()}]
+
+    for eintrag in (verlauf or [])[-rcfg.HISTORIE_NACHRICHTEN:]:
+        if eintrag.get("role") in ("user", "assistant") and eintrag.get("content"):
+            nachrichten.append({
+                "role": eintrag["role"],
+                "content": eintrag["content"],
+            })
+
+    teile = [f"Kategorie: {kategorie}"]
+
+    if kategorie == "unklar":
+        teile.append(
+            "Hinweis: Die Angaben sind noch unvollständig oder mehrdeutig. "
+            "Stellen Sie zuerst maximal 2 kurze Rückfragen und geben Sie noch keine Schrittliste."
+        )
+
+    if wissensbasis:
+        if kontext:
+            teile.append("Kontext aus der Wissensbasis:\n" + kontext)
+        else:
+            teile.append(
+                "Kontext aus der Wissensbasis: KEIN passender Abschnitt gefunden. "
+                "Sagen Sie ehrlich, dass die Anleitung das Problem nicht abdeckt, "
+                "und verweisen Sie an den IT-Support. Raten Sie nicht."
+            )
+    else:
+        teile.append(
+            "Wissensbasis: deaktiviert. Wenn Sie die Antwort nicht sicher ableiten können, "
+            "verweisen Sie an den IT-Support und raten Sie nicht."
+        )
+
+    teile.append("Frage:\n" + nachricht)
+    nachrichten.append({"role": "user", "content": "\n\n".join(teile)})
+    return nachrichten
 
 
 def filtere_ausgabe(antwort_roh):
@@ -326,7 +348,7 @@ async def beantworte(
 
     # Nur die letzten Nachrichten senden. Sonst wächst der Prompt bei jedem
     # Turn und kann den System-Prompt aus dem Kontext verdrängen.
-    verlauf = verlauf[-config.MAX_VERLAUF_NACHRICHTEN:]
+    verlauf = verlauf[-rcfg.HISTORIE_NACHRICHTEN:]
 
     # --- SCHRITT 1: Eingabewarnung (Passwort-Muster / E-Mail-Adresse) ---
     hat_warnung, warnung_text = pruefe_eingabewarnung(nachricht)
@@ -373,13 +395,23 @@ async def beantworte(
 
     yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": None}
 
-    # --- SCHRITT 4 & 5: System-Prompt bauen und Modellantwort streamen ---
-    system_prompt = baue_system_prompt(kategorie_erkannt, mit_wissensbasis=wissensbasis)
-    nachrichten = [{"role": "system", "content": system_prompt}]
-    for eintrag in verlauf:
-        if eintrag.get("role") in ("user", "assistant") and eintrag.get("content"):
-            nachrichten.append({"role": eintrag["role"], "content": eintrag["content"]})
-    nachrichten.append({"role": "user", "content": nachricht})
+    # --- SCHRITT 4: Wissensabruf und Prompt-Aufbau ---
+    retrieval_info = {"treffer": [], "kontext": "", "filter": None}
+    suchdauer = 0.0
+    if wissensbasis:
+        such_start = time.perf_counter()
+        retrieval_info = retrieval.suche_mit_kontext(nachricht)
+        suchdauer = time.perf_counter() - such_start
+
+    kontext = retrieval_info.get("kontext", "")
+    treffer = retrieval_info.get("treffer", [])
+    nachrichten = baue_nachrichten(
+        nachricht=nachricht,
+        verlauf=verlauf,
+        kategorie=kategorie_erkannt,
+        kontext=kontext,
+        wissensbasis=wissensbasis,
+    )
 
     rohtext_teile = []
     letzte_metriken = {

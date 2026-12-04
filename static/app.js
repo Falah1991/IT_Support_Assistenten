@@ -290,7 +290,7 @@ async function holeStatus() {
 async function warmupKategorie(kategorie) {
   if (z.laeuft) return;
   warmupStatus.hidden = false;
-  warmupStatus.textContent = `${LABEL[kategorie] || kategorie} wird vorbereitet …`;
+  warmupStatus.textContent = "Wissensabruf wird vorbereitet …";
   try {
     const antwort = await fetch("/api/warmup", {
       method: "POST",
@@ -299,7 +299,7 @@ async function warmupKategorie(kategorie) {
     });
     const daten = await antwort.json().catch(() => ({}));
     warmupStatus.textContent = antwort.ok && daten.ok
-      ? "Kategorie vorgeladen – erste Antwort kommt schneller."
+      ? "Wissensabruf vorgeladen – erste Antwort kommt schneller."
       : "Vorladen nicht möglich.";
   } catch {
     warmupStatus.textContent = "Vorladen nicht möglich.";

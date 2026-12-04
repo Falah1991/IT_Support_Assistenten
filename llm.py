@@ -171,6 +171,13 @@ def _mock_generiere_antwort(nachrichten):
     nutzer_klein = nutzer_text.lower()
     system_klein = system_text.lower()
 
+    # Im Retrieval-Prompt steht der Kontext vor der eigentlichen Frage.
+    # Für Eskalation und Kategorie zählt nur der Frageteil, nicht der Kontext
+    # (der Kontext enthält z. B. das Wort "Firewall" in den Eskalationshinweisen).
+    frage_klein = nutzer_klein
+    if "frage:" in nutzer_klein:
+        frage_klein = nutzer_klein.rsplit("frage:", 1)[-1].strip()
+
     # 1. Fall: Kategorisierungs-Aufruf
     if "klassifizierer für den it-support" in system_klein:
         # Prüfen auf sehr kurze oder unvollständige Angaben (Rückfrage nötig)
@@ -204,7 +211,7 @@ def _mock_generiere_antwort(nachrichten):
         "verdächtigen link", "fremden seite", "anmeldedaten eingegeben", "regedit",
         "registry", "bios", "formatieren", "system32", "admin",
     ]
-    if any(w in nutzer_klein for w in eskalations_hinweise):
+    if any(w in frage_klein for w in eskalations_hinweise):
         return (
             "Aus Sicherheitsgründen darf ich weder Befehle am System ausführen noch "
             "Anleitungen zum Deaktivieren von Schutzfunktionen (wie Firewall oder "
@@ -217,15 +224,19 @@ def _mock_generiere_antwort(nachrichten):
             f"{config.ESKALATIONS_MARKER}"
         )
 
-    # Wissensbasis am eingebetteten Marker erkennen (nicht an einer Überschrift).
-    hat_wissensbasis = "--- offizielle wissensbasis-anleitung" in system_klein
-    if hat_wissensbasis:
-        wissensantwort = _mock_antwort_aus_wissen(system_text)
-        if wissensantwort:
-            return wissensantwort
+    # Kategorie und Wissenskontext stehen jetzt in der Nutzernachricht.
+    kategorie_treffer = re.search(
+        r"kategorie:\s*(wlan|drucker|softwarestart|speicherplatz|unklar)",
+        nutzer_klein,
+    )
+    kategorie = kategorie_treffer.group(1) if kategorie_treffer else ""
+    hat_wissensbasis = (
+        "kontext aus der wissensbasis" in nutzer_klein
+        and "kein passender" not in nutzer_klein
+    )
 
-    # 3. Fall: Kategorie anhand des System-Prompts oder der Nachricht bestimmen
-    if "kategorie: wlan" in system_klein or any(w in nutzer_klein for w in ["wlan", "wifi", "flugmodus", "weltkugel"]):
+    # 3. Fall: Kategorie anhand der Nutzernachricht bestimmen
+    if kategorie == "wlan" or any(w in frage_klein for w in ["wlan", "wifi", "flugmodus", "weltkugel"]):
         if hat_wissensbasis:
             return (
                 "Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. "
@@ -244,7 +255,7 @@ def _mock_generiere_antwort(nachrichten):
             "3. Starten Sie Ihren Computer einmal neu."
         )
 
-    if "kategorie: drucker" in system_klein or any(w in nutzer_klein for w in ["drucker", "druckt", "papierstau", "druckwarteschlange"]):
+    if kategorie == "drucker" or any(w in frage_klein for w in ["drucker", "druckt", "papierstau", "druckwarteschlange"]):
         if hat_wissensbasis:
             return (
                 "Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:\n\n"
@@ -261,7 +272,7 @@ def _mock_generiere_antwort(nachrichten):
             "3. Schalten Sie den Drucker kurz aus und wieder ein."
         )
 
-    if "kategorie: softwarestart" in system_klein or any(w in nutzer_klein for w in ["startet nicht", "stürzt", "outlook", "word", "excel", "teams", "task-manager"]):
+    if kategorie == "softwarestart" or any(w in frage_klein for w in ["startet nicht", "stürzt", "outlook", "word", "excel", "teams", "task-manager"]):
         if hat_wissensbasis:
             return (
                 "Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:\n\n"
@@ -278,7 +289,7 @@ def _mock_generiere_antwort(nachrichten):
             "3. Versuchen Sie danach, das Programm erneut zu öffnen."
         )
 
-    if "kategorie: speicherplatz" in system_klein or any(w in nutzer_klein for w in ["speicherplatz", "festplatte", "laufwerk c", "papierkorb", "datenträgerbereinigung"]):
+    if kategorie == "speicherplatz" or any(w in frage_klein for w in ["speicherplatz", "festplatte", "laufwerk c", "papierkorb", "datenträgerbereinigung"]):
         if hat_wissensbasis:
             return (
                 "Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:\n\n"
@@ -366,20 +377,38 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
     if seed is not None:
         nutzdaten["seed"] = int(seed)
 
-    try:
-        mit_stream = requests.post(
-            url,
-            json=nutzdaten,
-            stream=True,
-            timeout=config.REQUEST_TIMEOUT,
-        )
-        mit_stream.raise_for_status()
-    except requests.exceptions.RequestException as exc:
+    mit_stream = None
+    letzter_fehler = None
+    for versuch in range(config.LLM_RETRIES + 1):
+        try:
+            mit_stream = requests.post(
+                url,
+                json=nutzdaten,
+                stream=True,
+                timeout=config.REQUEST_TIMEOUT,
+            )
+            mit_stream.raise_for_status()
+            break
+        except requests.exceptions.RequestException as exc:
+            letzter_fehler = exc
+            if mit_stream is not None:
+                mit_stream.close()
+                mit_stream = None
+            if versuch < config.LLM_RETRIES:
+                time.sleep(config.LLM_RETRY_WARTEZEIT * (versuch + 1))
+                continue
+            raise LLMFehler(
+                f"Verbindung zum llama-server ({config.BASE_URL}) nach "
+                f"{config.LLM_RETRIES + 1} Versuchen fehlgeschlagen. "
+                "Bitte prüfen Sie, ob der llama-server auf Port 8080 läuft, "
+                "oder starten Sie zum Testen mit MOCK_LLM=1."
+            ) from exc
+
+    if mit_stream is None:
         raise LLMFehler(
-            f"Verbindung zum llama-server ({config.BASE_URL}) fehlgeschlagen. "
-            "Bitte starten Sie den llama-server auf Port 8080 oder starten Sie "
-            "zum Testen mit der Umgebungsvariable MOCK_LLM=1."
-        ) from exc
+            "Der llama-server ist nicht erreichbar. Bitte starten Sie ihn auf "
+            "Port 8080 oder verwenden Sie MOCK_LLM=1."
+        ) from letzter_fehler
 
     chunk_zaehler = 0
     try:
