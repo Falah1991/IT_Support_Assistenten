@@ -44,11 +44,17 @@ SUPPORT_ONLY_MARKER = "support_only:"
 
 # Suche
 TOP_K = 3
-MIN_SCORE = 1.0
+MIN_SCORE = 2.0
 MAX_CONTEXT_TOKENS = 1500
 MAX_CONTEXT_CHARS = 6000
 HISTORIE_NACHRICHTEN = 4
 SUPPORT_ONLY_ANZEIGEN = False
+
+# Abschnitts-Bonus: Lösungsschritte sind die primäre Antwortfläche.
+ABSCHNITT_BONUS = {
+    "lösungsschritte": 3.0,
+    "wann eskalieren": 0.5,
+}
 
 # BM25
 BM25_K1 = 1.5
@@ -103,5 +109,5 @@ THEMEN_FILTER = {
     "wlan": ["wlan", "wifi", "funknetz", "netzwerk", "internet", "flugmodus", "verbindung"],
     "drucker": ["drucker", "printer", "papierstau", "druckwarteschlange", "druck"],
     "softwarestart": ["programm", "app", "anwendung", "software", "outlook", "excel", "word", "teams", "startet"],
-    "speicherplatz": ["speicherplatz", "speicher", "festplatte", "laufwerk", "papierkorb", "datenträgerbereinigung", "c"],
+    "speicherplatz": ["speicherplatz", "speicher", "festplatte", "laufwerk", "papierkorb", "datenträgerbereinigung"],
 }
