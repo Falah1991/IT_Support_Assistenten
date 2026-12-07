@@ -212,11 +212,11 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 
 - Reines HTML/CSS/JS, keine Frameworks, keine Build-Tools, keine externen Ressourcen.
 - Designsystem in `static/style.css` mit Design-Tokens (`:root`) für Farben, Typografie, Abstände (4-px-Raster), Radien, Schatten und Bewegung; darauf aufbauend wiederverwendbare Komponenten (`.btn`, `.badge`, `.alert`, `.side-card`, Schalter, Regler).
-- **Layout im Stil einer SaaS-Anwendung:** Kopfzeile mit Verbindungsstatus und „Neues Problem“, linke Sidebar (Problembereich-Navigation, Datenschutzhinweis, Betriebsmerkmale) und ein Chat-Panel mit Kopfzeile (Status-Badges für erkannte Kategorie und Warm-up), Hinweis-/Eskalationsbereich, Nachrichtenverlauf und Eingabebereich.
-- Neutrale Graustufen, eine Akzentfarbe (Petrol) für Aktionen und Auswahl, eigene Warn-, Fehler- und Erfolgsfarben. Schrift: Segoe UI Variable (unter Windows 11 vorinstalliert), keine Web-Fonts.
+- **Enterprise-Layout „Dark Sidebar“:** dunkle Navy-Navigationsleiste über die volle Höhe (Logo, Button „Neues Problem“, Problembereich-Navigation mit Aktiv-Markierung, Datenschutzhinweis, Betriebsmerkmale, Verbindungsstatus) und eine helle Arbeitsfläche mit Titelleiste (Status-Badges für erkannte Kategorie und Warm-up), Hinweis-/Eskalationsbereich, Nachrichtenverlauf und schwebendem Eingabefeld.
+- Kühle Graustufen, eine Akzentfarbe (Indigo, teils als dezenter Verlauf) für Aktionen und Auswahl, eigene Warn-, Fehler- und Erfolgsfarben. Schrift: Segoe UI Variable (unter Windows 11 vorinstalliert), keine Web-Fonts.
 - **Hell- und Dunkelmodus** über `prefers-color-scheme`, jeweils separat abgestimmte Palette.
 - **WCAG-AA-Kontraste**, sichtbare Fokusringe, Tastaturbedienung (Enter senden, Umschalt+Enter neue Zeile, Esc schließt die Einstellungen), Sprunglink zur Eingabe.
-- Responsiv: ab 1024 px zweispaltig; darunter wird die Sidebar zu einer horizontal scrollbaren Kategorieleiste; auf Smartphones randloses Chat-Panel, kompakte Kopfzeile, `dvh` für die Bildschirmtastatur.
+- Responsiv: ab 1024 px zweispaltig (Sidebar + Arbeitsfläche); darunter wird die Sidebar zu einer dunklen Kopfleiste mit Logo, Status, „Neues Problem“, horizontal scrollbaren Kategorien und Datenschutzhinweis; auf Smartphones kompakte Darstellung, `dvh` für die Bildschirmtastatur.
 - Icons als eingebettete Inline-SVG-Symbole (gleiche Strichstärke), keine Emoji.
 - Bewegung 120–260 ms; `prefers-reduced-motion` schaltet Animationen ab.
 - Zustände: Leerzustand mit Beispielkarten, Lade-Punkte in der Antwort, Ladekreis im Senden-Button, Zeichenzähler mit Warnstufe ab 1800 Zeichen, Fehler-Sprechblasen, Verbindungs- und Eskalationshinweise, Einstellungen als Popover über dem Eingabefeld.
