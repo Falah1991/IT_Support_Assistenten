@@ -313,13 +313,57 @@ def themenfilter(frage: str):
     return treffer[0] if len(treffer) == 1 else None
 
 
+def abschnitt_von(chunk):
+    """Liefert den bekannten Abschnittsschlüssel (z. B. 'lösungsschritte') oder ''."""
+    pfad = normalisiere(chunk.get("pfad", ""))
+    for abschnitt in cfg.ABSCHNITT_REIHENFOLGE:
+        if normalisiere(abschnitt) in pfad:
+            return abschnitt
+    return ""
+
+
+def ordne_treffer(treffer):
+    """
+    Sortiert die Treffer für das Modell: Lösungsschritte zuerst, Eskalations-
+    kriterien zuletzt; innerhalb eines Abschnitts nach Score.
+    """
+    rang = {abschnitt: i for i, abschnitt in enumerate(cfg.ABSCHNITT_REIHENFOLGE)}
+    unbekannt = len(rang) - 1  # unbekannte Abschnitte vor "Wann eskalieren"
+    return sorted(
+        treffer,
+        key=lambda t: (rang.get(abschnitt_von(t), unbekannt - 0.5), -(t.get("score") or 0.0)),
+    )
+
+
+def kern_abschnitte(quelle, abschnitte=None):
+    """
+    Liefert die Chunks der gewünschten Abschnitte einer Quelle (ohne Suche).
+    Wird genutzt, wenn das Thema bekannt ist, die Nachricht aber keine
+    Suchbegriffe enthält (z. B. "Hat leider nicht geholfen").
+    """
+    abschnitte = cfg.FALLBACK_ABSCHNITTE if abschnitte is None else abschnitte
+    ergebnis = []
+    for chunk in get_index().chunks:
+        if chunk.get("quelle") != quelle or chunk.get("support_only"):
+            continue
+        if abschnitt_von(chunk) in abschnitte:
+            kopie = dict(chunk)
+            kopie["score"] = 0.0
+            ergebnis.append(kopie)
+    return ergebnis
+
+
 def baue_kontext(treffer, max_chars=None):
     """Baut den Kontexttext aus den Treffern und beachtet das Zeichenbudget."""
     max_chars = cfg.MAX_CONTEXT_CHARS if max_chars is None else max_chars
     teile = []
     zeichen = 0
     for treffer_chunk in treffer:
-        block = f"[Quelle: {treffer_chunk['pfad']}]\n{treffer_chunk['text'].strip()}"
+        kopf = f"[Quelle: {treffer_chunk['pfad']}]"
+        hinweis = cfg.ABSCHNITT_HINWEIS.get(abschnitt_von(treffer_chunk))
+        if hinweis:
+            kopf += f"\n[{hinweis}]"
+        block = f"{kopf}\n{treffer_chunk['text'].strip()}"
         if treffer_chunk.get("support_only"):
             block = "[Hinweis: Support-Wissen, nur erklären, nicht als Anleitung ausgeben]\n" + block
         if zeichen + len(block) > max_chars and teile:
@@ -364,17 +408,38 @@ def protokolliere_anfrage(kategorie, treffer, suchdauer, ttft, gesamt,
 
 
 def suche_mit_kontext(frage, top_k=None, min_score=None, quelle=None,
-                      support_only=None):
-    """Bequeme Funktion für die App: Treffer, Kontext und Themenfilter."""
+                      support_only=None, zusatz_frage=None):
+    """
+    Bequeme Funktion für die App: Treffer, Kontext und Themenfilter.
+
+    - quelle: begrenzt die Suche auf ein Thema (z. B. die erkannte Kategorie).
+      Ohne Angabe greift der Themenfilter der Frage.
+    - zusatz_frage: z. B. die vorherige Nutzernachricht, damit Folgenachrichten
+      wie "Hat leider nicht geholfen" den Gesprächsbezug behalten.
+    - Ist das Thema bekannt, enthält der Kontext immer die Lösungsschritte;
+      ohne Treffer werden Lösungsschritte und Eskalationskriterien geliefert.
+    """
     index = get_index()
     filter_quelle = quelle if quelle is not None else themenfilter(frage)
+    if min_score is None:
+        min_score = cfg.MIN_SCORE if filter_quelle else cfg.MIN_SCORE_OHNE_FILTER
+    such_text = f"{frage}\n{zusatz_frage}" if zusatz_frage else frage
+
     treffer = index.search(
-        frage,
+        such_text,
         top_k=top_k,
         min_score=min_score,
         quelle=filter_quelle,
         support_only=support_only,
     )
+
+    if filter_quelle:
+        if not treffer:
+            treffer = kern_abschnitte(filter_quelle)
+        elif not any(abschnitt_von(t) == "lösungsschritte" for t in treffer):
+            treffer = kern_abschnitte(filter_quelle, ("lösungsschritte",)) + treffer
+    treffer = ordne_treffer(treffer)
+
     return {
         "treffer": treffer,
         "kontext": baue_kontext(treffer),

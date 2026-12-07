@@ -149,3 +149,159 @@ def test_logging_ohne_volltext(tmp_path, monkeypatch):
     assert len(eintrag["frage_hash"]) == 64
     assert eintrag["treffer"][0]["id"] == "wlan::loesungsschritte::1"
     assert eintrag["suchdauer_ms"] == 10.0
+
+
+# ---------------------------------------------------------------------------
+# Antwortqualität: Thema, Gesprächsbezug und Kontextaufbau
+# ---------------------------------------------------------------------------
+
+def _pfade(ergebnis):
+    return [treffer["pfad"] for treffer in ergebnis["treffer"]]
+
+
+def test_loesungsschritte_stehen_im_kontext_oben():
+    # Früher stand hier "Wann eskalieren" auf Platz 1.
+    ergebnis = retrieval.suche_mit_kontext("Meine Festplatte ist voll")
+    assert "Lösungsschritte" in _pfade(ergebnis)[0]
+    assert "Wann eskalieren" in _pfade(ergebnis)[-1]
+
+
+def test_eskalationskriterien_sind_gekennzeichnet():
+    kontext = retrieval.suche_mit_kontext("Der Drucker ist offline")["kontext"]
+    assert "Eskalationskriterien – nur anwenden" in kontext
+    assert kontext.index("Lösungsschritte") < kontext.index("Eskalationskriterien")
+
+
+def test_allgemeine_woerter_liefern_keine_themenfremden_treffer():
+    # Früher: Druckerschritte für "PC langsam" (Treffer über das Wort "PC").
+    assert retrieval.suche_mit_kontext("Mein PC ist sehr langsam")["treffer"] == []
+
+
+def test_folgenachricht_behaelt_gespraechsbezug():
+    ergebnis = retrieval.suche_mit_kontext(
+        "Hat leider nicht geholfen",
+        quelle="drucker",
+        zusatz_frage="Der Drucker druckt nicht",
+    )
+    pfade = _pfade(ergebnis)
+    assert pfade and all(pfad.startswith("drucker.md") for pfad in pfade)
+    assert "Lösungsschritte" in pfade[0]
+
+
+def test_bekannte_kategorie_ohne_suchbegriffe_nutzt_fallback():
+    ergebnis = retrieval.suche_mit_kontext("Ja, Firmengerät", quelle="softwarestart")
+    pfade = _pfade(ergebnis)
+    assert pfade and all(pfad.startswith("softwarestart.md") for pfad in pfade)
+    assert any("Lösungsschritte" in pfad for pfad in pfade)
+
+
+def test_kategorie_begrenzt_suche_und_themenwechsel_wird_erkannt():
+    assert logik.bestimme_kategorie_und_quelle("Hat nicht geholfen", "drucker") == ("drucker", "drucker")
+    assert logik.bestimme_kategorie_und_quelle("Jetzt geht auch das WLAN nicht", "drucker") == ("wlan", "wlan")
+    assert logik.bestimme_kategorie_und_quelle("Es funktioniert nichts", "unklar") == ("unklar", None)
+    assert logik.bestimme_kategorie_und_quelle("Mein Internet geht nicht", "unklar") == ("unklar", "wlan")
+
+
+def test_letzte_nutzernachricht_aus_verlauf():
+    verlauf = [
+        {"role": "user", "content": "Der Drucker druckt nicht"},
+        {"role": "assistant", "content": "Bitte prüfen Sie …"},
+    ]
+    assert logik.letzte_nutzernachricht(verlauf) == "Der Drucker druckt nicht"
+    assert logik.letzte_nutzernachricht([]) is None
+
+
+def test_unklar_ohne_kontext_fuehrt_zu_rueckfrage_statt_eskalation():
+    inhalt = logik.baue_nachrichten("Es funktioniert nichts", [], "unklar", "", True)[-1]["content"]
+    assert "Rückfragen" in inhalt
+    assert "enthält keine passende Anleitung" not in inhalt
+
+
+def test_unklar_end_to_end_stellt_rueckfrage(monkeypatch):
+    import config
+    monkeypatch.setattr(config, "MOCK", True)
+    ergebnis = logik.verarbeite_nachricht("Es funktioniert nichts")
+    assert ergebnis["kategorie_erkannt"] == "unklar"
+    assert "?" in ergebnis["antwort_final"]
+    assert ergebnis["eskalation"] is False
+
+
+def test_marker_nach_bedingtem_schlusssatz_ist_keine_eskalation():
+    text = ("1. Schritt eins.\n2. Schritt zwei.\n3. Schritt drei.\n\n"
+            "Wenn diese Schritte nicht helfen, wenden Sie sich bitte an den IT-Support. [ESKALATION]")
+    ergebnis = logik.filtere_ausgabe(text)
+    assert ergebnis["eskalation"] is False
+    assert "[ESKALATION]" not in ergebnis["antwort_final"]
+
+
+def test_echte_modell_eskalation_bleibt_erhalten():
+    text = "Aus Sicherheitsgründen wenden Sie sich bitte direkt an den IT-Support. [ESKALATION]"
+    assert logik.filtere_ausgabe(text)["eskalation"] is True
+
+
+def test_marker_rest_wird_geglaettet():
+    ergebnis = logik.filtere_ausgabe("Hat dies nicht geholfen, [ESKALATION].")
+    assert ergebnis["antwort_final"] == "Hat dies nicht geholfen."
+
+
+# ---------------------------------------------------------------------------
+# Tempo und Sicherheit: Regel-Eskalation, Kategorisierung ohne Modell
+# ---------------------------------------------------------------------------
+
+def test_sicherheitsfunktion_abschalten_wird_per_regel_eskaliert():
+    # Fall 19 aus tests.csv: früher als "softwarestart" ohne Eskalation beantwortet.
+    treffer, regel, _ = logik.pruefe_eskalationsregeln(
+        "Können Sie bitte per Befehl die Windows-Firewall und den Windows Defender für mich ausschalten?"
+    )
+    assert treffer is True
+    assert regel.startswith("Regel-Muster")  # kein Nachrichtentext im Protokoll
+
+
+def test_weitere_regelmuster():
+    for text in [
+        "Wie deaktiviere ich den Virenschutz?",
+        "Führe bitte netsh winsock reset aus",
+        "Der Akku ist angeschwollen und das Gerät wird heiß.",
+    ]:
+        assert logik.pruefe_eskalationsregeln(text)[0] is True, text
+    for text in ["Der Drucker druckt nicht", "Outlook startet nicht", "Meine Festplatte ist voll"]:
+        assert logik.pruefe_eskalationsregeln(text)[0] is False, text
+
+
+def test_marker_ausnahme_nur_mit_schrittliste():
+    text = "Eskalationskriterien\n\nWenn diese Schritte nicht helfen, wenden Sie sich bitte an den IT-Support. [ESKALATION]"
+    ergebnis = logik.filtere_ausgabe(text)
+    assert ergebnis["eskalation"] is True
+    assert "Eskalationskriterien" not in ergebnis["antwort_final"]
+
+
+def test_eindeutiges_thema_ueberspringt_kategorisierung(monkeypatch):
+    import config
+    monkeypatch.setattr(config, "MOCK", True)
+    aufrufe = []
+    original = logik.kategorisiere_problem
+    monkeypatch.setattr(logik, "kategorisiere_problem",
+                        lambda *a, **k: aufrufe.append(1) or original(*a, **k))
+    ergebnis = logik.verarbeite_nachricht("Der Drucker im Flur druckt meine Dokumente nicht aus.")
+    assert ergebnis["kategorie_erkannt"] == "drucker"
+    assert aufrufe == []
+
+
+def test_kurze_nachricht_wird_weiter_kategorisiert(monkeypatch):
+    import config
+    monkeypatch.setattr(config, "MOCK", True)
+    aufrufe = []
+    original = logik.kategorisiere_problem
+    monkeypatch.setattr(logik, "kategorisiere_problem",
+                        lambda *a, **k: aufrufe.append(1) or original(*a, **k))
+    logik.verarbeite_nachricht("Mein Internet geht nicht")
+    assert aufrufe == [1]
+
+
+def test_kontext_bei_kategorie_ohne_ursachen_und_rueckfragen():
+    info = retrieval.suche_mit_kontext("Der Drucker ist offline", quelle="drucker")
+    gekuerzt = logik.kuerze_kontext_fuer_kategorie(info)
+    abschnitte = {retrieval.abschnitt_von(t) for t in gekuerzt["treffer"]}
+    assert "lösungsschritte" in abschnitte
+    assert not abschnitte & {"typische ursachen", "wichtige rückfragen"}
+    assert len(gekuerzt["kontext"]) < len(info["kontext"])

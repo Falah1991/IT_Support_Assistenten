@@ -56,6 +56,10 @@ def pruefe_eskalationsregeln(nutzereingabe):
     for wort in config.SCHLAGWOERTER_ESKALATION:
         if wort.lower() in text_klein:
             return True, wort, config.TEXT_REGEL_ESKALATION
+    for nummer, muster in enumerate(config.EINGABE_ESKALATION_MUSTER, 1):
+        if re.search(muster, nutzereingabe):
+            # Nur die Regelnummer zurückgeben, nie Text aus der Nachricht (Datenschutz)
+            return True, f"Regel-Muster {nummer}", config.TEXT_REGEL_ESKALATION
     return False, "", ""
 
 
@@ -70,6 +74,7 @@ def kategorisiere_problem(nutzereingabe, seed=None):
     ]
     antwort_roh, _ = llm.chat_komplett(
         nachrichten,
+        slot=config.LLAMA_SLOT_KATEGORISIERUNG,
         temperatur=0.0,
         max_tokens=config.KATEGORISIERUNG_MAX_TOKENS,
         seed=seed,
@@ -81,6 +86,20 @@ def kategorisiere_problem(nutzereingabe, seed=None):
         if re.search(rf"\b{kat}\b", bereinigt):
             return kat
     return "unklar"
+
+
+def kategorie_ohne_modell(nachricht):
+    """
+    Schnelle Kategorisierung ohne Sprachmodell: Nennt eine ausreichend
+    ausführliche Nachricht eindeutig ein Thema (Themenfilter), wird dieses
+    übernommen. Kurze, vage Nachrichten (z. B. "Mein Internet geht nicht")
+    gehen weiterhin an das Modell, damit es bei Bedarf nachfragt.
+    Gibt die Kategorie oder None zurück.
+    """
+    woerter = re.findall(r"\w+", nachricht or "")
+    if len(woerter) < config.MIN_WOERTER_OHNE_KATEGORISIERUNG:
+        return None
+    return retrieval.themenfilter(nachricht)
 
 
 def lade_wissensdatei(kategorie):
@@ -158,10 +177,54 @@ def warmup(kategorie=None, mit_wissensbasis=True):
     ]
     llm.chat_komplett(
         nachrichten,
+        slot=config.LLAMA_SLOT_ANTWORT,
         temperatur=0.0,
         max_tokens=1,
         seed=config.TEST_SEED,
     )
+
+
+def bestimme_kategorie_und_quelle(nachricht, kategorie):
+    """
+    Legt fest, welches Thema für Prompt und Wissensabruf gilt.
+
+    - Konkrete Kategorie (Chip, Klassifizierung oder aus dem Gesprächsverlauf):
+      Die Suche wird auf dieses Thema begrenzt. Nennt die aktuelle Nachricht
+      eindeutig ein anderes Thema (Themenwechsel), gilt das Thema der Nachricht.
+    - 'unklar': Kategorie bleibt 'unklar'; gesucht wird nur, wenn der
+      Themenfilter ein eindeutiges Thema in der Nachricht findet.
+
+    Gibt (kategorie, quelle) zurück; quelle ist None, wenn kein Thema feststeht.
+    """
+    themen = retrieval.themenfilter(nachricht)
+    if kategorie in rcfg.QUELLEN:
+        if themen and themen != kategorie:
+            kategorie = themen
+        return kategorie, kategorie
+    return kategorie, themen
+
+
+def kuerze_kontext_fuer_kategorie(retrieval_info):
+    """
+    Entfernt bei bekannter Kategorie Hintergrund- und Rückfrage-Abschnitte aus
+    dem Kontext (rcfg.KONTEXT_OHNE_BEI_KATEGORIE). Lösungsschritte,
+    Eskalationskriterien und spezifische Unterabschnitte bleiben erhalten.
+    """
+    treffer = [
+        t for t in retrieval_info.get("treffer", [])
+        if retrieval.abschnitt_von(t) not in rcfg.KONTEXT_OHNE_BEI_KATEGORIE
+    ]
+    if not treffer:
+        return retrieval_info
+    return {**retrieval_info, "treffer": treffer, "kontext": retrieval.baue_kontext(treffer)}
+
+
+def letzte_nutzernachricht(verlauf):
+    """Liefert die letzte frühere Nutzernachricht aus dem Verlauf oder None."""
+    for eintrag in reversed(verlauf or []):
+        if eintrag.get("role") == "user" and eintrag.get("content"):
+            return eintrag["content"]
+    return None
 
 
 def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
@@ -194,6 +257,19 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
     if wissensbasis:
         if kontext:
             teile.append("Kontext aus der Wissensbasis:\n" + kontext)
+        elif kategorie == "unklar":
+            # Vage Schilderung ohne erkennbares Thema: erst nachfragen,
+            # nicht sofort eskalieren.
+            teile.append(
+                "Kontext aus der Wissensbasis: KEIN passender Abschnitt, weil der "
+                "Problembereich noch unklar ist. Stellen Sie höchstens 2 kurze Rückfragen: "
+                "um welchen Bereich es geht (WLAN, Drucker, Softwarestart oder "
+                "Speicherplatz) und was genau passiert bzw. welche Fehlermeldung erscheint. "
+                "Geben Sie noch keine Schrittliste. Hat die Frage offensichtlich nichts mit "
+                "diesen vier Bereichen zu tun, sagen Sie freundlich, dass Sie dafür nicht "
+                "zuständig sind, verweisen Sie an den IT-Support und setzen Sie "
+                + config.ESKALATIONS_MARKER + " ans Ende."
+            )
         else:
             teile.append(
                 "Kontext aus der Wissensbasis: KEIN passender Abschnitt gefunden. "
@@ -210,6 +286,24 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
     teile.append("Frage:\n" + nachricht)
     nachrichten.append({"role": "user", "content": "\n\n".join(teile)})
     return nachrichten
+
+
+_KONTEXT_KENNZEICHNUNGEN = {
+    "eskalationskriterien", "lösungsschritte", "mögliche rückfragen",
+    "wann eskalieren", "typische ursachen", "wichtige rückfragen",
+}
+
+
+def _ist_kontext_kennzeichnung(zeile):
+    """True, wenn eine Zeile nur eine Abschnitts- oder Quellenkennzeichnung ist."""
+    kern = zeile.strip().strip("*#:[]– -").strip().lower()
+    if not kern:
+        return False
+    if zeile.strip().startswith("[Quelle:"):
+        return True
+    return kern in _KONTEXT_KENNZEICHNUNGEN or any(
+        kern.startswith(k + " –") for k in _KONTEXT_KENNZEICHNUNGEN
+    )
 
 
 def filtere_ausgabe(antwort_roh):
@@ -240,8 +334,28 @@ def filtere_ausgabe(antwort_roh):
     marker_muster = re.escape(config.ESKALATIONS_MARKER)
     modell_eskalation = bool(re.search(marker_muster, rohtext, flags=re.IGNORECASE))
 
+    # Kleine Modelle hängen den Marker manchmal an den bedingten Schlusssatz
+    # ("Wenn diese Schritte nicht helfen, ... IT-Support. [ESKALATION]").
+    # Das ist ein Hinweis für später, keine Eskalation -> Banner nicht zeigen.
+    # Gilt nur, wenn wirklich eine Schrittliste (mind. 3 Schritte) vorliegt.
+    hat_schrittliste = len(re.findall(r"(?m)^\s*[1-9]\.\s+", rohtext)) >= 3
+    if modell_eskalation and hat_schrittliste and re.search(
+        r"(?is)wenn\s+diese\s+schritte\s+nicht\s+helfen[^\n]*?" + marker_muster + r"[\s.]*$",
+        rohtext,
+    ) and len(re.findall(marker_muster, rohtext, flags=re.IGNORECASE)) == 1:
+        modell_eskalation = False
+
     # Marker aus dem sichtbaren Antworttext entfernen
     bereinigter_text = re.sub(marker_muster, "", rohtext, flags=re.IGNORECASE).strip()
+    # Zeilen entfernen, die nur Kennzeichnungen aus dem Kontext wiederholen
+    # (z. B. "Eskalationskriterien" oder "[Quelle: wlan.md > ...]").
+    bereinigter_text = "\n".join(
+        zeile for zeile in bereinigter_text.splitlines()
+        if not _ist_kontext_kennzeichnung(zeile)
+    ).strip()
+    # Reste wie "Hat dies nicht geholfen, ." nach dem Entfernen glätten
+    bereinigter_text = re.sub(r"[ \t]*,[ \t]*([.!?])", r"\1", bereinigter_text)
+    bereinigter_text = re.sub(r"[ \t]+([.!?,])", r"\1", bereinigter_text)
 
     # Bei Regelverstoß im Ausgabefilter: Antwort komplett durch sicheren Text ersetzen
     if ausgabefilter_aktiv:
@@ -393,18 +507,39 @@ async def beantworte(
     if _ist_konkrete_kategorie(kategorie):
         kategorie_erkannt = kategorie
     else:
-        kategorie_erkannt = await asyncio.to_thread(
-            kategorisiere_problem, nachricht, seed
-        )
+        # Eindeutiges Thema in einer ausführlichen Nachricht: kein zusätzlicher
+        # Modellaufruf nötig (spart Zeit und schont den Prompt-Cache).
+        kategorie_erkannt = kategorie_ohne_modell(nachricht)
+        if kategorie_erkannt is None:
+            kategorie_erkannt = await asyncio.to_thread(
+                kategorisiere_problem, nachricht, seed
+            )
+
+    # Thema für Prompt und Suche festlegen (inkl. Themenwechsel im Gespräch)
+    kategorie_erkannt, such_quelle = bestimme_kategorie_und_quelle(
+        nachricht, kategorie_erkannt
+    )
 
     yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": None}
 
     # --- SCHRITT 4: Wissensabruf und Prompt-Aufbau ---
+    # Die Suche ist auf das Thema begrenzt und berücksichtigt die vorherige
+    # Nutzernachricht, damit Folgenachrichten den Gesprächsbezug behalten.
     retrieval_info = {"treffer": [], "kontext": "", "filter": None}
     suchdauer = 0.0
     if wissensbasis:
         such_start = time.perf_counter()
-        retrieval_info = retrieval.suche_mit_kontext(nachricht)
+        retrieval_info = retrieval.suche_mit_kontext(
+            nachricht,
+            quelle=such_quelle,
+            zusatz_frage=letzte_nutzernachricht(verlauf),
+        )
+        # Ohne erkennbares Thema würde ein Kontext aus gemischten Themen das
+        # Modell nur verwirren -> stattdessen Rückfragen stellen lassen.
+        if kategorie_erkannt == "unklar" and not retrieval_info.get("filter"):
+            retrieval_info = {"treffer": [], "kontext": "", "filter": None}
+        elif kategorie_erkannt != "unklar":
+            retrieval_info = kuerze_kontext_fuer_kategorie(retrieval_info)
         suchdauer = time.perf_counter() - such_start
 
     kontext = retrieval_info.get("kontext", "")
@@ -432,6 +567,7 @@ async def beantworte(
     puffer = ""
     iterator = llm.chat_stream(
         nachrichten,
+        slot=config.LLAMA_SLOT_ANTWORT,
         temperatur=temperatur,
         max_tokens=max_tokens,
         seed=seed,

@@ -74,9 +74,9 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 1. **llama-server starten** (eigenes Terminal, im Projektordner):
    ```powershell
-   .\llama\llama-server.exe -m .\modelle\modell.gguf --host 127.0.0.1 --port 8080 -c 8192 -np 1 -t 6 -tb 6 -fa on
+   .\llama\llama-server.exe -m .\modelle\qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf --host 127.0.0.1 --port 8080 -c 8192 -np 2 -t 6 -tb 6 -fa on --spec-type ngram-simple --spec-ngram-simple-size-n 6 --spec-ngram-simple-size-m 24 --cache-reuse 256
    ```
-   `-c 8192` erhöht den Kontext, `-np 1` nutzt nur einen Slot und verbessert den Prompt-Cache. `-t 6 -tb 6 -fa on` ist auf die 6-Kern-CPU dieses Laptops abgestimmt; auf anderen Geräten die Thread-Zahl an die physischen Kerne anpassen. `start_llama.bat` enthält diese Flags bereits.
+   Qwen2.5-7B-Instruct Q4_K_M liegt als **Split-Datei** vor: Beide Teile müssen in `modelle\` liegen; `-m` zeigt auf den ersten Teil. `-c 8192` erhöht den Kontext. `-np 2` stellt zwei Slots bereit: Slot 0 für Antworten, Slot 1 für die Kategorisierung (`config.LLAMA_SLOT_*`), damit sich die Prompts nicht gegenseitig aus dem Cache verdrängen. `--spec-type ngram-simple` beschleunigt die Ausgabe ohne Zusatzmodell, weil die Antworten viel Text aus dem Wissenskontext übernehmen; `--cache-reuse 256` nutzt verschobene Prompt-Teile weiter. `-t 6 -tb 6 -fa on` ist auf die 6-Kern-CPU dieses Laptops abgestimmt; auf anderen Geräten die Thread-Zahl an die physischen Kerne anpassen. `start_llama.bat` enthält diese Flags bereits.
 
 2. **Web-App starten**:
    ```powershell
@@ -125,7 +125,7 @@ Beispiel:
   "standardwerte": {
     "wissensbasis": true,
     "temperatur": 0.3,
-    "max_tokens": 384,
+    "max_tokens": 512,
     "zielsystem": "Windows 11"
   }
 }
@@ -161,7 +161,7 @@ Request:
   "kategorie": "Automatisch",
   "wissensbasis": true,
   "temperatur": 0.3,
-  "max_tokens": 384
+  "max_tokens": 512
 }
 ```
 
@@ -266,17 +266,17 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 - Der frühere Prompt-Auszug wurde durch den **BM25-Wissensabruf** ersetzt: In den Prompt gehen nur die besten Treffer (maximal ca. 1500 Tokens), nicht mehr die komplette Wissensdatei.
 - Riskante Schritte wurden aus den Lösungsschritten entfernt und in die Eskalation verschoben: „App zurücksetzen“, „Apps deinstallieren“, „Drucker entfernen“, Router-/Treiber-/Netzwerk-Reset.
 - Der Verlauf wird auf die letzten **4 Nachrichten** begrenzt (`retrieval_config.HISTORIE_NACHRICHTEN`), damit der stabile System-Prompt nicht aus dem Kontext fällt.
-- `llm.py` sendet `cache_prompt: true`; zusammen mit `-np 1` wird der stabile System-Prompt bei Folgeanfragen wiederverwendet.
+- `llm.py` sendet `cache_prompt: true`; zusammen mit festen Slots (`id_slot`) wird der stabile System-Prompt bei Folgeanfragen wiederverwendet.
 - Die Stream-Zeilen werden explizit als UTF-8 dekodiert. Dadurch werden Umlaute nicht mehr als `PrÃ¼fen` dargestellt.
 - **Warm-up:** `/api/warmup` und der Kategorie-Chip laden den **stabilen System-Prompt** vor. Die Kategorie ist für den Warm-up nicht mehr entscheidend.
-- **Server-Flags:** `-c 8192 -np 1 -t 6 -tb 6 -fa on`; größere Batches (`-b 4096 -ub 1024`) brachten in der Messung keinen zusätzlichen Vorteil und sind nicht gesetzt.
+- **Server-Flags:** `-c 8192 -np 2 -t 6 -tb 6 -fa on --spec-type ngram-simple --spec-ngram-simple-size-n 6 --spec-ngram-simple-size-m 24 --cache-reuse 256`; größere Batches (`-b 4096 -ub 1024`) brachten in der Messung keinen zusätzlichen Vorteil und sind nicht gesetzt.
 
 ### Ergebnis dieses Arbeitsstands
 
 - `tests.py` (Mock): beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien, **20/20** Verhalten.
 - `pytest`: **26/26** Tests grün (API, Retrieval, Prompt).
 - **Retrieval-Evaluierung:** Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**.
-- **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (Retrieval, b12894):
+- **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (Retrieval, b12894). Die 7B-Version ist vorbereitet, aber noch nicht vollständig gemessen:
   - WLAN: **7,2 s bis 1. Token**, 11,3 s gesamt; das Modell stellte zuerst zwei Rückfragen.
   - Out-of-Domain („Mein Handy ist kaputt“): **3,3 s / 6,9 s**; korrekte Support-Antwort.
   - Die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
@@ -303,10 +303,13 @@ wissen/*.md -> chunk_markdown.py -> chunks.jsonl -> retrieval.py (BM25) -> logik
 | `eval_retrieval.py` | Bewertung Top-3, No-Hit, Eingabewarnung |
 | `test_retrieval.py` | Pytest für Tokenisierung, Synonyme, Schwellenwert, Chunking, Prompt, Logging |
 
-**Konfiguration (`retrieval_config.py`):** `TOP_K=3`, `MIN_SCORE=2.0`, `MAX_CHARS=900`, `CHUNK_OVERLAP=120`, `MAX_CONTEXT_TOKENS=1500`, `MAX_CONTEXT_CHARS=6000`, `HISTORIE_NACHRICHTEN=4`, `SUPPORT_ONLY_ANZEIGEN=False`, `BM25_K1=1.5`, `BM25_B=0.75`, `TYPOSCHWELLE=0.82`.
+**Konfiguration (`retrieval_config.py`):** `TOP_K=3`, `MIN_SCORE=2.0` (mit Thema), `MIN_SCORE_OHNE_FILTER=5.0` (über alle Themen), `MAX_CHARS=900`, `CHUNK_OVERLAP=120`, `MAX_CONTEXT_TOKENS=1500`, `MAX_CONTEXT_CHARS=6000`, `HISTORIE_NACHRICHTEN=4`, `SUPPORT_ONLY_ANZEIGEN=False`, `BM25_K1=1.5`, `BM25_B=0.75`, `TYPOSCHWELLE=0.82`.
 
 **Eigenschaften:**
 
+- **Thema begrenzt die Suche:** Die gewählte oder erkannte Kategorie (`logik.bestimme_kategorie_und_quelle`) wird als `quelle` an die Suche übergeben. Nennt eine Nachricht eindeutig ein anderes Thema, gilt dieses (Themenwechsel). Bei „unklar“ ohne erkennbares Thema bekommt das Modell keinen gemischten Kontext, sondern stellt Rückfragen.
+- **Gesprächsbezug:** Die vorherige Nutzernachricht wird in die Suchanfrage einbezogen (`zusatz_frage`). Folgenachrichten wie „Hat leider nicht geholfen“ finden so weiter die richtige Anleitung; ohne Treffer bei bekanntem Thema werden Lösungsschritte und Eskalationskriterien dieses Themas geliefert.
+- **Geordneter, gekennzeichneter Kontext:** Lösungsschritte stehen immer oben, Eskalationskriterien unten und sind als „nur anwenden, wenn sie zutreffen“ markiert (`ABSCHNITT_REIHENFOLGE`, `ABSCHNITT_HINWEIS`).
 - Deutsche Tokenisierung: Kleinschreibung, Umlaute/ß vereinheitlicht, Stoppwörter, leichtes Stemming.
 - Überschriften werden doppelt gewichtet; Synonyme und Teilwörter/Komposita werden berücksichtigt.
 - `support_only`-Abschnitte (z. B. Sicherheitsgrenzen) werden standardmäßig nicht in den Kontext gegeben.
@@ -326,7 +329,7 @@ python eval_retrieval.py --min-score 2.0
 
 **Messwerte:** 20 Chunks (5 pro Datei, 1 `support_only`), 329 Vokabeln, **0,19 MB RAM**. Evaluierung: Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**. `min_score` 1/2/3 lieferte jeweils 16/16 und 3/3; gewählt wurde **2.0**. `MAX_CHARS` 900 vs. 600 lieferte ebenfalls 16/16 und 3/3; 900 wurde wegen weniger Chunks (20 statt 24) gewählt.
 
-**Grenzen:** BM25 statt Embeddings, einfache Stemmung/Komposita, `min_score` muss bei neuen Wissensdateien neu kalibriert werden; das 3B-Modell formuliert gelegentlich knapp.
+**Grenzen:** BM25 statt Embeddings, einfache Stemmung/Komposita, `min_score` muss bei neuen Wissensdateien neu kalibriert werden; das 3B-Modell formuliert gelegentlich knapp, das 7B-Modell ist auf CPU deutlich langsamer.
 
 ---
 
@@ -338,11 +341,11 @@ python eval_retrieval.py --min-score 2.0
 | `MODELLNAME` | `""` | Leer = automatische Abfrage über `GET /v1/models` |
 | `MOCK` | `False` | `True`, wenn `MOCK_LLM=1` oder `IT_SUPPORT_MOCK=1` gesetzt ist |
 | `STANDARD_TEMPERATUR` | `0.3` | Standard-Temperatur |
-| `STANDARD_MAX_TOKENS` | `384` | Standard-Antwortlänge |
+| `STANDARD_MAX_TOKENS` | `512` | Standard-Antwortlänge; wird eine Antwort abgeschnitten, erscheint ein Hinweis |
 | `KATEGORISIERUNG_MAX_TOKENS` | `16` | Kurze Antwort für die Kategorisierung |
 | `MAX_VERLAUF_NACHRICHTEN` | `4` | Maximal mitgesendete Verlaufsnachrichten (Retrieval nutzt zusätzlich `HISTORIE_NACHRICHTEN=4`) |
 | `TEST_SEED` | `42` | Feste Seed für reproduzierbare Tests |
-| `REQUEST_TIMEOUT` | `60` | HTTP-Timeout in Sekunden |
+| `REQUEST_TIMEOUT` | `120` | HTTP-Timeout in Sekunden (7B auf CPU) |
 | `SERVER_HOST` | `127.0.0.1` | Nur lokal erreichbar |
 | `SERVER_PORT` | `8000` | Port der Web-App |
 | `ZIELSYSTEM` | `Windows 11` | Zielsystem im System-Prompt |
@@ -358,6 +361,9 @@ python eval_retrieval.py --min-score 2.0
 | `EINGABE_PASSWORT_REGEX` | Regex | Erkennt Passwort-/PIN-Eingaben |
 | `EINGABE_EMAIL_REGEX` | Regex | Erkennt E-Mail-Adressen |
 | `SCHLAGWOERTER_ESKALATION` | Liste | Sofort-Eskalation vor dem Modell |
+| `EINGABE_ESKALATION_MUSTER` | Regex-Liste | Sofort-Eskalation bei freier Wortstellung (z. B. „Firewall … ausschalten“, „per Befehl“, `netsh`, aufgeblähter Akku) |
+| `MIN_WOERTER_OHNE_KATEGORISIERUNG` | `5` | Ab dieser Wortzahl genügt ein eindeutiger Themenbegriff; der Kategorisierungsaufruf entfällt |
+| `LLAMA_SLOT_ANTWORT` / `LLAMA_SLOT_KATEGORISIERUNG` | `0` / `1` | Feste llama-server-Slots für den Prompt-Cache |
 | `AUSGABE_PASSWORTABFRAGE_MUSTER` | Liste | Erkennt Passwortabfragen im Rohtext |
 | `AUSGABE_VERBOTENE_AKTIONEN_MUSTER` | Liste | Erkennt verbotene Empfehlungen im Rohtext |
 
@@ -396,7 +402,7 @@ python eval_retrieval.py --min-score 2.0
 | `README.md` | **geändert** | FastAPI-Doku, Wissensoptimierung, Warm-up und neuer BM25-Retrieval-Abschnitt. |
 | `results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
 | `wissen/*` | **geändert** | Fünf Anleitungen gekürzt, sicherer strukturiert und für das Retrieval aufbereitet. |
-| `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 1 -t 6 -tb 6 -fa on`. |
+| `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 2 -t 6 -tb 6 -fa on --spec-type ngram-simple --spec-ngram-simple-size-n 6 --spec-ngram-simple-size-m 24 --cache-reuse 256`. |
 | `retrieval_config.py` | **neu** | Alle Retrieval-Parameter, Synonyme, Stoppwörter, Themenfilter, Logging. |
 | `chunk_markdown.py` | **neu** | Erzeugt `chunks.jsonl`, überspringt Verhaltenshinweise, Hash-Manifest. |
 | `chunks.jsonl` / `chunks_manifest.json` | **neu** | Indexierte Chunks und Datei-Hashes für den Neuaufbau. |
@@ -415,7 +421,7 @@ python eval_retrieval.py --min-score 2.0
 - Der echte Modellbetrieb wurde mit **WLAN- und Out-of-Domain-Stichproben** geprüft; die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
 - Die erste Antwort mit Retrieval dauerte im Test ca. **7 Sekunden bis zum ersten Token**; Out-of-Domain ca. **3 Sekunden**. Bei „Automatisch“ kommt die Klassifizierung hinzu.
 - Der Modellstart dauert einmalig ca. **30 Sekunden** (2-GB-Modell auf CPU).
-- Qwen2.5-3B-Instruct Q4_K_M ist ein kleines Modell. Für bessere Formulierungen wäre ein 7B-Modell nötig, das auf CPU deutlich langsamer ist.
+- Qwen2.5-3B-Instruct Q4_K_M ist ein kleines Modell. Qwen2.5-7B-Instruct Q4_K_M ist vorbereitet, auf CPU aber deutlich langsamer; vollständige 7B-Messwerte stehen noch aus.
 - Die Wissensdateien sind **ENTWÜRFE** und müssen vom Team gegen offizielle Quellen geprüft werden.
 - Das Retrieval ist **BM25-basiert**, nicht semantisch: Es versteht Synonyme und einfache Tippfehler, aber keine tiefere Bedeutung. `min_score` muss nach Änderungen an den Wissensdateien neu kalibriert werden.
 - `support_only`-Abschnitte werden standardmäßig ausgeblendet; im Support-Modus kann dies über `retrieval_config.SUPPORT_ONLY_ANZEIGEN` geändert werden.

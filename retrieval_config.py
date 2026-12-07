@@ -44,7 +44,12 @@ SUPPORT_ONLY_MARKER = "support_only:"
 
 # Suche
 TOP_K = 3
+# Mindestscore, wenn die Suche auf ein Thema (Kategorie/Themenfilter) begrenzt ist.
 MIN_SCORE = 2.0
+# Strengerer Mindestscore für die Suche über alle Themen: Allgemeine Wörter wie
+# "PC" oder "Meldung" sollen keine themenfremden Abschnitte mehr liefern
+# (z. B. Druckerschritte bei "Mein PC ist langsam").
+MIN_SCORE_OHNE_FILTER = 5.0
 MAX_CONTEXT_TOKENS = 1500
 MAX_CONTEXT_CHARS = 6000
 HISTORIE_NACHRICHTEN = 4
@@ -55,6 +60,27 @@ ABSCHNITT_BONUS = {
     "lösungsschritte": 3.0,
     "wann eskalieren": 0.5,
 }
+
+# Reihenfolge und Kennzeichnung der Abschnitte im Kontext für das Modell.
+# Lösungsschritte stehen immer oben, Eskalationskriterien immer unten.
+ABSCHNITT_REIHENFOLGE = (
+    "lösungsschritte",
+    "wichtige rückfragen",
+    "typische ursachen",
+    "wann eskalieren",
+)
+ABSCHNITT_HINWEIS = {
+    "lösungsschritte": "Lösungsschritte – Grundlage der Antwort",
+    "wichtige rückfragen": "Mögliche Rückfragen – nur verwenden, wenn wichtige Angaben fehlen",
+    "typische ursachen": "Hintergrund: typische Ursachen – nicht als Schrittliste ausgeben",
+    "wann eskalieren": "Eskalationskriterien – nur anwenden, wenn sie auf die Schilderung zutreffen",
+}
+# Bei bekannter Kategorie braucht das Modell nur Lösungsschritte und
+# Eskalationskriterien. Diese Abschnitte werden dann weggelassen: weniger
+# Prompt-Tokens (CPU verarbeitet nur ~50 Tokens/s) und weniger Ablenkung.
+KONTEXT_OHNE_BEI_KATEGORIE = ("typische ursachen", "wichtige rückfragen")
+# Fallback bei bekannter Kategorie ohne Treffer (z. B. "Hat leider nicht geholfen").
+FALLBACK_ABSCHNITTE = ("lösungsschritte", "wann eskalieren")
 
 # BM25
 BM25_K1 = 1.5

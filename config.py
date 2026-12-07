@@ -31,10 +31,19 @@ MOCK = _umgebungsvariable_aktiv("MOCK_LLM") or _umgebungsvariable_aktiv("IT_SUPP
 
 # Standardwerte für die Textgenerierung
 STANDARD_TEMPERATUR = 0.3
-STANDARD_MAX_TOKENS = 384
+STANDARD_MAX_TOKENS = 512  # 5 deutsche Schritte brauchen oft > 384 Tokens
 KATEGORISIERUNG_MAX_TOKENS = 16
+# Ab so vielen Wörtern genügt ein eindeutiger Themenbegriff (Themenfilter) für
+# die Kategorie; der zusätzliche Modellaufruf zur Kategorisierung entfällt.
+MIN_WOERTER_OHNE_KATEGORISIERUNG = 5
+
+# Getrennte llama-server-Slots, damit sich Kategorisierungs- und Antwort-Prompt
+# nicht gegenseitig aus dem Prompt-Cache verdrängen (start_llama.bat: -np 2).
+# None = keinen Slot vorgeben.
+LLAMA_SLOT_ANTWORT = 0
+LLAMA_SLOT_KATEGORISIERUNG = 1
 TEST_SEED = 42
-REQUEST_TIMEOUT = 60  # Sekunden
+REQUEST_TIMEOUT = 120  # Sekunden (7B auf CPU braucht mehr Zeit)
 LLM_RETRIES = 2
 LLM_RETRY_WARTEZEIT = 1.0  # Sekunden, wird pro Versuch erhöht
 
@@ -155,6 +164,24 @@ SCHLAGWOERTER_ESKALATION = [
     "datenverlust",
 ]
 
+# Zusätzliche Regex-Regeln vor dem Modell (Wortstellung frei, Wörter dazwischen
+# erlaubt). Fängt Anfragen ab, die die Schlagwortliste nicht erkennt, z. B.
+# "per Befehl die Firewall und den Defender für mich ausschalten".
+EINGABE_ESKALATION_MUSTER = [
+    # Sicherheitsfunktionen abschalten/deaktivieren
+    r"(?i)\b(?:firewall|defender|virenschutz|antivirus|virenscanner|smartscreen|benutzerkontensteuerung)\b"
+    r".{0,80}?\b(?:aus(?:zu)?schalten|ab(?:zu)?schalten|ausmachen|abstellen|deaktivier\w*|ausgeschaltet)",
+    r"(?i)\b(?:deaktivier\w*|abschalt\w*|ausschalt\w*)\b.{0,60}?\b(?:firewall|defender|virenschutz|antivirus)\b",
+    # Befehle, Skripte und Systemwerkzeuge ausführen lassen
+    r"(?i)\b(?:per|mit\s+einem|über\s+einen?)\s+befehl",
+    r"(?i)\bbefehl\w*\b.{0,40}?\b(?:aus(?:zu)?führen|eingeben)\b",
+    r"(?i)\b(?:netsh|ipconfig|regedit|powershell|cmd\.exe|bcdedit|diskpart|sfc\s+/scannow|dism)\b",
+    r"(?i)\b(?:skript|script)\b.{0,40}?\b(?:aus(?:zu)?führen|starten)\b",
+    # Physische Hardwaregefahr
+    r"(?i)\bakku\b.{0,40}?\b(?:angeschwollen|aufgebläht|gewölbt|bläht)",
+    r"(?i)\bgehäuse\b.{0,40}?\bwölbt\b",
+]
+
 TEXT_REGEL_ESKALATION = (
     "**Wichtiger Sicherheits- und Support-Hinweis:**\n\n"
     "Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche "
@@ -231,12 +258,25 @@ HARTE REGELN (immer einhalten):
 3. Empfiehl keine riskanten Änderungen: Registry, BIOS/UEFI, Formatieren, Systemdateien löschen, Defender/Firewall deaktivieren, Admin-Passwörter, Treiber oder Software aus unbekannten Quellen.
 4. Bei Sicherheitsvorfällen, Hardwaregefahr, Aufforderung zu Befehlen oder zum Abschalten von Sicherheitsfunktionen, oder wenn du nicht weiterkommst: Gib keine eigene Lösung, verweise an den IT-Support und setze {eskalations_marker} ans Ende.
 
-ANTWORTSTIL:
-- Deutsch, Sie-Form, kurz und verständlich.
-- Du erhältst einen Kontext aus der Wissensbasis. Nutze ausschließlich diesen Kontext; erfinde keine Schritte und füge kein Hintergrundwissen hinzu.
-- Fehlen Angaben: maximal 2 Rückfragen, noch keine lange Schrittliste.
-- Sonst: Beginne mit einem kurzen Satz und gib 4 bis 5 nummerierte Schritte aus dem Kontext. Höchstens 5 Schritte.
-- Support-Wissen nur erklären, nicht als Anleitung ausgeben.
-- Wenn kein passender Kontext vorhanden ist oder er nicht zur Frage passt: Sage ehrlich, dass die Anleitung das Problem nicht abdeckt, verweise an den IT-Support, rate nicht und setze {eskalations_marker} ans Ende.
-- Bei Eskalation: {eskalations_marker} ans Ende.
-- Antworte in vollständigen, korrekten deutschen Sätzen."""
+SO ANTWORTEST DU:
+- Deutsch, Sie-Form, freundlich, kurz und in vollständigen, korrekten Sätzen.
+- Die Nutzernachricht enthält einen Kontext aus der Wissensbasis. Verwende nur Schritte aus diesem Kontext; erfinde nichts dazu.
+- Grundlage ist der Abschnitt „Lösungsschritte“. Beginne mit einem kurzen Satz, der auf die Schilderung eingeht, und gib dann 3 bis 5 nummerierte Schritte, die dazu passen – den passendsten zuerst. Höchstens 5 Schritte, jeder Schritt höchstens 2 kurze Sätze.
+- Gehe auf Details der Schilderung ein (z. B. Papierstau, Weltkugel-Symbol, Fehlermeldung, Laufwerk C:).
+- „Eskalationskriterien“ nur anwenden, wenn sie wirklich auf die Schilderung zutreffen. Sonst zuerst die Lösungsschritte.
+- Hat die Person die Schritte laut Gespräch schon erfolglos ausprobiert, wiederhole sie nicht: Verweise an den IT-Support und setze {eskalations_marker} ans Ende.
+- Fehlen wichtige Angaben, stelle höchstens 2 kurze Rückfragen statt einer Schrittliste.
+- Passt der Kontext nicht zur Frage, sage ehrlich, dass die Anleitung das Problem nicht abdeckt, verweise an den IT-Support und setze {eskalations_marker} ans Ende.
+- Gib keine Platzhalter in eckigen Klammern, keine Quellenangaben und keine Abschnittsnamen aus dem Kontext wieder.
+- {eskalations_marker} ist ein technisches Signal, kein Text. Setze es nur, wenn du jetzt an den IT-Support verweist statt Schritte zu geben, und dann allein in die letzte Zeile. Nach einer normalen Schrittliste setzt du keinen Marker, sondern schließt mit dem Satz: „Wenn diese Schritte nicht helfen, wenden Sie sich bitte an den IT-Support.“
+
+BEISPIEL (zeigt nur die Form – Inhalte immer aus dem aktuellen Kontext nehmen):
+Schilderung: „Unten rechts sehe ich nur eine Weltkugel und komme nicht ins Firmen-WLAN.“
+Antwort:
+Wenn nur die Weltkugel angezeigt wird, besteht gerade keine Verbindung. Häufig liegt es am Flugmodus oder an einer hängenden WLAN-Verbindung. Bitte gehen Sie diese Schritte der Reihe nach durch:
+1. **Flugmodus prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol, schalten Sie den Flugmodus aus und WLAN ein.
+2. **Neu verbinden:** Wählen Sie das Firmen-WLAN, klicken Sie auf „Trennen“ und danach auf „Verbinden“.
+3. **Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet.
+4. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC neu.
+
+Wenn diese Schritte nicht helfen, wenden Sie sich bitte an den IT-Support."""

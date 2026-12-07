@@ -314,7 +314,14 @@ def _mock_generiere_antwort(nachrichten):
     )
 
 
-def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
+TEXT_GEKUERZT = (
+    "\n\n(Hinweis: Die Antwort wurde wegen der eingestellten maximalen Antwortlänge "
+    "gekürzt. Sie können die Länge unter „Einstellungen“ erhöhen.)"
+)
+
+
+def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None,
+                hinweis_bei_kuerzung=True, slot=None):
     """
     Sendet eine Chat-Anfrage an den llama-server (oder den Mock) und liefert
     als Generator fortlaufend Tupel der Form:
@@ -376,6 +383,10 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
     }
     if seed is not None:
         nutzdaten["seed"] = int(seed)
+    # llama.cpp-Extension: fester Slot, damit Kategorisierung und Antwort
+    # jeweils ihren eigenen Prompt-Cache behalten (start_llama.bat: -np 2).
+    if slot is not None:
+        nutzdaten["id_slot"] = int(slot)
 
     mit_stream = None
     letzter_fehler = None
@@ -394,6 +405,12 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
             if mit_stream is not None:
                 mit_stream.close()
                 mit_stream = None
+            # Server ohne passenden Slot (z. B. Start mit -np 1): ohne
+            # Slot-Vorgabe erneut versuchen statt abzubrechen.
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if "id_slot" in nutzdaten and status is not None and 400 <= status < 500:
+                nutzdaten.pop("id_slot")
+                continue
             if versuch < config.LLM_RETRIES:
                 time.sleep(config.LLM_RETRY_WARTEZEIT * (versuch + 1))
                 continue
@@ -411,6 +428,7 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
         ) from letzter_fehler
 
     chunk_zaehler = 0
+    gekuerzt = False
     try:
         # llama-server sendet text/event-stream oft ohne charset. Würde requests
         # die Zeilen mit decode_unicode=True lesen, würden UTF-8-Bytes als
@@ -437,6 +455,8 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
             auswahl = paket.get("choices", [])
             if not auswahl:
                 continue
+            if auswahl[0].get("finish_reason") == "length":
+                gekuerzt = True
             delta = auswahl[0].get("delta", {})
             stueck = delta.get("content", "")
             if not stueck:
@@ -461,6 +481,18 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None):
             }
     finally:
         mit_stream.close()
+
+    # Antwort wurde wegen max_tokens abgeschnitten -> sichtbar machen,
+    # statt mitten im Satz kommentarlos aufzuhören.
+    if gekuerzt and hinweis_bei_kuerzung and zeit_erster_token is not None:
+        gesamtzeit = max(0.001, time.perf_counter() - startzeit)
+        yield TEXT_GEKUERZT, {
+            "zeit_bis_erstem_token": round(zeit_erster_token, 3),
+            "gesamtzeit": round(gesamtzeit, 3),
+            "tokens_pro_sekunde": round(max(chunk_zaehler, 1) / gesamtzeit, 1),
+            "token_anzahl": chunk_zaehler,
+            "modellname": modell,
+        }
 
     # Falls das Modell eine leere Antwort gesendet hat
     if zeit_erster_token is None:
@@ -487,7 +519,7 @@ def pruefe_erverbindung():
         return False, None
 
 
-def chat_komplett(nachrichten, temperatur=None, max_tokens=None, seed=None):
+def chat_komplett(nachrichten, temperatur=None, max_tokens=None, seed=None, slot=None):
     """
     Führt eine Chat-Anfrage vollständig aus (nutzt intern chat_stream für
     identische Zeitmessung) und gibt (volltext, metriken_dict) zurück.
@@ -505,6 +537,8 @@ def chat_komplett(nachrichten, temperatur=None, max_tokens=None, seed=None):
         temperatur=temperatur,
         max_tokens=max_tokens,
         seed=seed,
+        hinweis_bei_kuerzung=False,  # z. B. Kategorisierung mit 16 Tokens
+        slot=slot,
     ):
         teile.append(stueck)
         letzte_metriken = metriken
