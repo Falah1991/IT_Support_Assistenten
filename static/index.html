@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f5f7f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1515" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11161d" media="(prefers-color-scheme: dark)">
   <title>IT-Support-Assistent</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
@@ -80,7 +80,25 @@
     <symbol id="icon-chevron" viewBox="0 0 24 24">
       <path d="M8 10l4 4 4-4"/>
     </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2"/>
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+      <path d="M12 14.5v2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5.5 12.5l4 4 9-9"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14"/>
+      <path d="M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24">
+      <path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4.5 20l1-4A7.5 7.5 0 1 1 20 12.5z"/>
+      <path d="M9 11.5h6M9 14.5h3.5"/>
+    </symbol>
   </svg>
+
+  <a class="skip-link" href="#messageInput">Zur Eingabe springen</a>
 
   <header class="app-header">
     <div class="header-inner">
@@ -99,147 +117,197 @@
           <span class="status-dot" id="statusDot"></span>
           <span class="status-text" id="statusText">Verbinde …</span>
         </div>
-        <button type="button" class="btn btn--ghost" id="newProblemBtn"
+        <button type="button" class="btn btn--secondary" id="newProblemBtn"
                 aria-label="Neues Problem beginnen" title="Neues Problem beginnen">
-          <svg class="icon" aria-hidden="true"><use href="#icon-new"></use></svg>
-          <span>Neues Problem</span>
+          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-new"></use></svg>
+          <span class="btn-label">Neues Problem</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="main">
-    <div class="chat-column">
-      <div class="top-area">
-        <p class="privacy-note" role="note">
-          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-shield"></use></svg>
-          <span id="privacyText">Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.</span>
-        </p>
-
-        <div class="category-bar">
-          <span class="category-label" id="categoryLabel">Kategorie</span>
-          <div class="chips" id="categoryChips" role="group" aria-labelledby="categoryLabel">
-            <button type="button" class="chip is-active" data-kategorie="Automatisch" aria-pressed="true">
-              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-auto"></use></svg>
-              <span>Automatisch</span>
-            </button>
-            <button type="button" class="chip" data-kategorie="wlan" aria-pressed="false">
-              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-wifi"></use></svg>
-              <span>WLAN</span>
-            </button>
-            <button type="button" class="chip" data-kategorie="drucker" aria-pressed="false">
-              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-printer"></use></svg>
-              <span>Drucker</span>
-            </button>
-            <button type="button" class="chip" data-kategorie="softwarestart" aria-pressed="false">
-              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-window"></use></svg>
-              <span>Softwarestart</span>
-            </button>
-            <button type="button" class="chip" data-kategorie="speicherplatz" aria-pressed="false">
-              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-disk"></use></svg>
-              <span>Speicherplatz</span>
-            </button>
-          </div>
-          <span class="warmup-status" id="warmupStatus" hidden></span>
-          <span class="recognized" id="recognizedCategory" hidden></span>
-        </div>
-
-        <div class="connection-notice" id="connectionNotice" role="alert" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#icon-server"></use></svg>
-          <div>
-            <strong id="connectionNoticeTitle">Keine Verbindung zum Sprachmodell.</strong>
-            <span id="connectionNoticeText">Bitte starten Sie den llama-server auf Port 8080 oder starten Sie das Backend mit MOCK_LLM=1.</span>
-          </div>
-          <button type="button" class="btn btn--small" id="retryStatusBtn">
-            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-retry"></use></svg>
-            Erneut prüfen
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Problembereich und Hinweise">
+      <nav class="side-section" aria-labelledby="categoryLabel">
+        <h2 class="side-heading" id="categoryLabel">Problembereich</h2>
+        <div class="chips" id="categoryChips" role="group" aria-labelledby="categoryLabel">
+          <button type="button" class="chip is-active" data-kategorie="Automatisch" aria-pressed="true">
+            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-auto"></use></svg></span>
+            <span class="chip-text"><span class="chip-label">Automatisch</span><span class="chip-desc">Bereich wird erkannt</span></span>
+          </button>
+          <button type="button" class="chip" data-kategorie="wlan" aria-pressed="false">
+            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-wifi"></use></svg></span>
+            <span class="chip-text"><span class="chip-label">WLAN</span><span class="chip-desc">Netzwerk &amp; Verbindung</span></span>
+          </button>
+          <button type="button" class="chip" data-kategorie="drucker" aria-pressed="false">
+            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-printer"></use></svg></span>
+            <span class="chip-text"><span class="chip-label">Drucker</span><span class="chip-desc">Drucken &amp; Warteschlange</span></span>
+          </button>
+          <button type="button" class="chip" data-kategorie="softwarestart" aria-pressed="false">
+            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-window"></use></svg></span>
+            <span class="chip-text"><span class="chip-label">Softwarestart</span><span class="chip-desc">Programme &amp; Apps</span></span>
+          </button>
+          <button type="button" class="chip" data-kategorie="speicherplatz" aria-pressed="false">
+            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-disk"></use></svg></span>
+            <span class="chip-text"><span class="chip-label">Speicherplatz</span><span class="chip-desc">Festplatte &amp; Speicher</span></span>
           </button>
         </div>
+        <p class="side-hint">Optional: Die Auswahl hilft bei der Zuordnung. Ohne Auswahl erkennt der Assistent den Bereich selbst.</p>
+      </nav>
 
-        <div class="escalation" id="escalationBanner" role="alert" hidden>
-          <span class="escalation-icon"><svg class="icon" aria-hidden="true"><use href="#icon-warning"></use></svg></span>
-          <div class="escalation-body">
-            <strong id="escalationTitle">Eskalation an den IT-Support</strong>
-            <span id="escalationText">Bitte wenden Sie sich direkt an den menschlichen IT-Support.</span>
-          </div>
-          <span class="escalation-contact" id="escalationContact"></span>
-        </div>
-      </div>
-
-      <section class="chat" id="chat" aria-live="polite" aria-relevant="additions text">
-        <div class="empty-state" id="emptyState">
-          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
-          <h1>Wie können wir helfen?</h1>
-          <p>Beschreiben Sie Ihr IT-Problem in eigenen Worten. Wir fragen bei Bedarf nach und geben eine kurze, sichere Anleitung.</p>
-          <div class="example-grid">
-            <button type="button" class="example-card" data-beispiel="Mein WLAN verbindet sich nicht">
-              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-wifi"></use></svg></span>
-              <span class="example-title">WLAN</span>
-              <span class="example-text">Mein WLAN verbindet sich nicht</span>
-            </button>
-            <button type="button" class="example-card" data-beispiel="Der Drucker druckt nicht">
-              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg></span>
-              <span class="example-title">Drucker</span>
-              <span class="example-text">Der Drucker druckt nicht</span>
-            </button>
-            <button type="button" class="example-card" data-beispiel="Das Programm startet nicht">
-              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-window"></use></svg></span>
-              <span class="example-title">Softwarestart</span>
-              <span class="example-text">Das Programm startet nicht</span>
-            </button>
-            <button type="button" class="example-card" data-beispiel="Meine Festplatte ist fast voll">
-              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-disk"></use></svg></span>
-              <span class="example-title">Speicherplatz</span>
-              <span class="example-text">Meine Festplatte ist fast voll</span>
-            </button>
-          </div>
+      <section class="side-card privacy-note" role="note" aria-labelledby="privacyTitle">
+        <span class="side-card-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-lock"></use></svg></span>
+        <div class="side-card-body">
+          <h2 class="side-card-title" id="privacyTitle">Datenschutzhinweis</h2>
+          <p id="privacyText">Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.</p>
         </div>
       </section>
 
-      <div class="composer-wrap">
-        <div class="input-warning" id="inputWarning" role="alert" hidden>
-          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-warning"></use></svg>
-          <span id="inputWarningText"></span>
+      <footer class="footer">
+        <ul class="trust-list" aria-label="Betriebsmerkmale">
+          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Lokal im Netzwerk</li>
+          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Keine Speicherung von Chatverläufen</li>
+          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Keine Cookies</li>
+        </ul>
+      </footer>
+    </aside>
+
+    <main class="workspace">
+      <div class="chat-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-title-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-chat"></use></svg></span>
+            <div>
+              <h1 id="chatTitle">Support-Chat</h1>
+              <p>Antworten werden lokal erzeugt und nicht gespeichert.</p>
+            </div>
+          </div>
+          <div class="panel-badges">
+            <span class="badge badge--accent warmup-status" id="warmupStatus" role="status" hidden></span>
+            <span class="badge recognized" id="recognizedCategory" hidden></span>
+          </div>
         </div>
-        <form class="composer" id="chatForm" autocomplete="off">
-          <label class="sr-only" for="messageInput">Ihre Nachricht</label>
-          <textarea id="messageInput" name="nachricht" rows="1" maxlength="2000"
-                    placeholder="Beschreiben Sie Ihr IT-Problem …" aria-describedby="composerMeta"></textarea>
-          <button type="submit" class="send-btn" id="sendBtn" aria-label="Nachricht senden" title="Senden">
-            <svg class="icon" aria-hidden="true"><use href="#icon-send"></use></svg>
-          </button>
-        </form>
-        <div class="composer-meta" id="composerMeta">
-          <span class="char-count" id="charCount">0 / 2000</span>
-          <button type="button" class="settings-toggle" id="settingsToggle"
-                  aria-expanded="false" aria-controls="settingsPanel">
-            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-settings"></use></svg>
-            <span>Einstellungen</span>
-            <svg class="icon icon--small chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
-          </button>
+
+        <div class="panel-alerts">
+          <div class="alert connection-notice" id="connectionNotice" role="alert" hidden>
+            <span class="alert-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-server"></use></svg></span>
+            <div class="alert-body">
+              <strong id="connectionNoticeTitle">Keine Verbindung zum Sprachmodell.</strong>
+              <span id="connectionNoticeText">Bitte starten Sie den llama-server auf Port 8080 oder starten Sie das Backend mit MOCK_LLM=1.</span>
+            </div>
+            <button type="button" class="btn btn--secondary btn--sm" id="retryStatusBtn">
+              <svg class="icon icon--small" aria-hidden="true"><use href="#icon-retry"></use></svg>
+              Erneut prüfen
+            </button>
+          </div>
+
+          <div class="alert escalation" id="escalationBanner" role="alert" hidden>
+            <span class="alert-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-warning"></use></svg></span>
+            <div class="alert-body">
+              <strong id="escalationTitle">Eskalation an den IT-Support</strong>
+              <span id="escalationText">Bitte wenden Sie sich direkt an den menschlichen IT-Support.</span>
+            </div>
+            <span class="escalation-contact" id="escalationContact"></span>
+          </div>
         </div>
-        <div class="settings" id="settingsPanel" hidden>
-          <label class="switch-row" for="knowledgeToggle">
-            <span>
-              <strong>Wissensbasis verwenden</strong>
-              <small>Anleitungen aus wissen/ in den Prompt aufnehmen</small>
-            </span>
-            <input type="checkbox" id="knowledgeToggle" checked>
-          </label>
-          <label class="range-row" for="temperature">
-            <span class="range-label">Temperatur <output id="temperatureValue">0.3</output></span>
-            <input type="range" id="temperature" min="0" max="1" step="0.05" value="0.3">
-          </label>
-          <label class="range-row" for="maxTokens">
-            <span class="range-label">Maximale Antwortlänge <output id="maxTokensValue">512</output></span>
-            <input type="range" id="maxTokens" min="64" max="1024" step="32" value="512">
-          </label>
+
+        <section class="chat" id="chat" aria-labelledby="chatTitle" aria-live="polite" aria-relevant="additions text">
+          <div class="empty-state" id="emptyState">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
+            <h2>Wie können wir helfen?</h2>
+            <p>Beschreiben Sie Ihr IT-Problem in eigenen Worten. Wir fragen bei Bedarf nach und geben eine kurze, sichere Anleitung.</p>
+            <p class="example-label">Häufige Anliegen</p>
+            <div class="example-grid">
+              <button type="button" class="example-card" data-beispiel="Mein WLAN verbindet sich nicht">
+                <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-wifi"></use></svg></span>
+                <span class="example-title">WLAN</span>
+                <span class="example-text">Mein WLAN verbindet sich nicht</span>
+                <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </button>
+              <button type="button" class="example-card" data-beispiel="Der Drucker druckt nicht">
+                <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg></span>
+                <span class="example-title">Drucker</span>
+                <span class="example-text">Der Drucker druckt nicht</span>
+                <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </button>
+              <button type="button" class="example-card" data-beispiel="Das Programm startet nicht">
+                <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-window"></use></svg></span>
+                <span class="example-title">Softwarestart</span>
+                <span class="example-text">Das Programm startet nicht</span>
+                <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </button>
+              <button type="button" class="example-card" data-beispiel="Meine Festplatte ist fast voll">
+                <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-disk"></use></svg></span>
+                <span class="example-title">Speicherplatz</span>
+                <span class="example-text">Meine Festplatte ist fast voll</span>
+                <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div class="composer-wrap">
+          <div class="input-warning" id="inputWarning" role="alert" hidden>
+            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-warning"></use></svg>
+            <span id="inputWarningText"></span>
+          </div>
+
+          <div class="composer-box">
+            <div class="settings" id="settingsPanel" role="group" aria-labelledby="settingsTitle" hidden>
+              <div class="settings-head">
+                <strong id="settingsTitle">Antwort-Einstellungen</strong>
+                <small>Gelten ab der nächsten Nachricht</small>
+              </div>
+              <label class="switch-row" for="knowledgeToggle">
+                <span>
+                  <strong>Wissensbasis verwenden</strong>
+                  <small>Anleitungen aus wissen/ in den Prompt aufnehmen</small>
+                </span>
+                <input type="checkbox" id="knowledgeToggle" role="switch" checked>
+              </label>
+              <label class="range-row" for="temperature">
+                <span class="range-label">
+                  <span>Temperatur <small>präzise – kreativ</small></span>
+                  <output id="temperatureValue" for="temperature">0.3</output>
+                </span>
+                <input type="range" id="temperature" min="0" max="1" step="0.05" value="0.3">
+              </label>
+              <label class="range-row" for="maxTokens">
+                <span class="range-label">
+                  <span>Maximale Antwortlänge <small>in Tokens</small></span>
+                  <output id="maxTokensValue" for="maxTokens">512</output>
+                </span>
+                <input type="range" id="maxTokens" min="64" max="1024" step="32" value="512">
+              </label>
+            </div>
+
+            <form class="composer" id="chatForm" autocomplete="off">
+              <label class="sr-only" for="messageInput">Ihre Nachricht</label>
+              <textarea id="messageInput" name="nachricht" rows="1" maxlength="2000"
+                        placeholder="Beschreiben Sie Ihr IT-Problem …" aria-describedby="composerMeta"></textarea>
+              <div class="composer-toolbar">
+                <button type="button" class="settings-toggle" id="settingsToggle"
+                        aria-expanded="false" aria-controls="settingsPanel">
+                  <svg class="icon icon--small" aria-hidden="true"><use href="#icon-settings"></use></svg>
+                  <span>Einstellungen</span>
+                  <svg class="icon icon--small chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+                </button>
+                <div class="composer-actions">
+                  <span class="composer-meta" id="composerMeta">
+                    <span class="kbd-hint"><kbd>Enter</kbd> senden · <kbd>Umschalt</kbd>+<kbd>Enter</kbd> neue Zeile</span>
+                    <span class="char-count" id="charCount">0 / 2000</span>
+                  </span>
+                  <button type="submit" class="send-btn" id="sendBtn" aria-label="Nachricht senden" title="Senden">
+                    <svg class="icon icon--small" aria-hidden="true"><use href="#icon-send"></use></svg>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
-
-      <footer class="footer">Lokal im Netzwerk · keine Speicherung von Chatverläufen · keine Cookies</footer>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <template id="tpl-assistant-avatar">
     <span class="avatar" aria-hidden="true"><svg class="icon"><use href="#icon-bot"></use></svg></span>

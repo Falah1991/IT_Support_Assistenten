@@ -313,11 +313,20 @@ function neuesProblem() {
   warmupStatus.hidden = true;
   z.verlauf = []; z.warnung = false; z.anzeigeKategorie = null;
   leereChat(); emptyState.hidden = false; escalationBanner.hidden = true; versteckeEingabewarnung();
-  settingsPanel.hidden = true; settingsToggle.setAttribute("aria-expanded", "false");
+  setzeEinstellungen(false);
   setzeKategorie("Automatisch", false); messageInput.value = "";
   aktualisiereZeichenzaehler(); vergroessereEingabe(); chat.scrollTop = 0; z.naheUnten = true; messageInput.focus();
 }
-function aktualisiereZeichenzaehler() { charCount.textContent = `${messageInput.value.length} / 2000`; }
+function aktualisiereZeichenzaehler() {
+  const laenge = messageInput.value.length;
+  charCount.textContent = `${laenge} / 2000`;
+  charCount.classList.toggle("is-near-limit", laenge >= 1800 && laenge < 2000);
+  charCount.classList.toggle("is-at-limit", laenge >= 2000);
+}
+function setzeEinstellungen(offen, fokusZurueck = false) {
+  settingsPanel.hidden = !offen; settingsToggle.setAttribute("aria-expanded", String(offen));
+  if (!offen && fokusZurueck) settingsToggle.focus();
+}
 function vergroessereEingabe() {
   messageInput.style.height = "auto";
   messageInput.style.height = `${Math.min(messageInput.scrollHeight, 160)}px`;
@@ -345,10 +354,14 @@ chips.forEach((chip) => chip.addEventListener("click", () => {
 document.querySelectorAll(".example-card").forEach((karte) => karte.addEventListener("click", () => senden(karte.dataset.beispiel)));
 newProblemBtn.addEventListener("click", neuesProblem);
 retryStatusBtn.addEventListener("click", holeStatus);
-settingsToggle.addEventListener("click", () => {
-  const offen = settingsPanel.hidden;
-  settingsPanel.hidden = !offen; settingsToggle.setAttribute("aria-expanded", String(offen));
-  requestAnimationFrame(() => scrollZu(true));
+settingsToggle.addEventListener("click", () => setzeEinstellungen(settingsPanel.hidden));
+/* Einstellungs-Popover: mit Esc oder Klick außerhalb schließen */
+document.addEventListener("keydown", (ereignis) => {
+  if (ereignis.key === "Escape" && !settingsPanel.hidden) setzeEinstellungen(false, true);
+});
+document.addEventListener("pointerdown", (ereignis) => {
+  if (settingsPanel.hidden) return;
+  if (!settingsPanel.contains(ereignis.target) && !settingsToggle.contains(ereignis.target)) setzeEinstellungen(false);
 });
 temperature.addEventListener("input", () => { temperatureValue.textContent = String(Number(temperature.value)); });
 maxTokens.addEventListener("input", () => { maxTokensValue.textContent = maxTokens.value; });

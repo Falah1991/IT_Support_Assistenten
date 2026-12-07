@@ -211,14 +211,15 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 ## 5. Design der Oberfläche
 
 - Reines HTML/CSS/JS, keine Frameworks, keine Build-Tools, keine externen Ressourcen.
-- Designsystem in `static/style.css` mit CSS-Variablen (`:root`) für Farben, Abstände (4/8/12/16/24/32 px), Radien, Schatten und Schriftgrößen.
-- Neutrale, leicht getönte Hintergründe, dunkles Grau statt Schwarz, eine Akzentfarbe (Petrol). Eigene Warn-/Eskalations- und Erfolgsfarben.
+- Designsystem in `static/style.css` mit Design-Tokens (`:root`) für Farben, Typografie, Abstände (4-px-Raster), Radien, Schatten und Bewegung; darauf aufbauend wiederverwendbare Komponenten (`.btn`, `.badge`, `.alert`, `.side-card`, Schalter, Regler).
+- **Layout im Stil einer SaaS-Anwendung:** Kopfzeile mit Verbindungsstatus und „Neues Problem“, linke Sidebar (Problembereich-Navigation, Datenschutzhinweis, Betriebsmerkmale) und ein Chat-Panel mit Kopfzeile (Status-Badges für erkannte Kategorie und Warm-up), Hinweis-/Eskalationsbereich, Nachrichtenverlauf und Eingabebereich.
+- Neutrale Graustufen, eine Akzentfarbe (Petrol) für Aktionen und Auswahl, eigene Warn-, Fehler- und Erfolgsfarben. Schrift: Segoe UI Variable (unter Windows 11 vorinstalliert), keine Web-Fonts.
 - **Hell- und Dunkelmodus** über `prefers-color-scheme`, jeweils separat abgestimmte Palette.
-- **WCAG-AA-Kontraste** für Text und Bedienelemente; sichtbarer Fokus; Tastaturbedienung.
-- Responsiv: Chat-Spalte max. ca. 860 px, mobil volle Breite, Kopfzeile oben, Eingabe unten, `dvh` für die Bildschirmtastatur.
+- **WCAG-AA-Kontraste**, sichtbare Fokusringe, Tastaturbedienung (Enter senden, Umschalt+Enter neue Zeile, Esc schließt die Einstellungen), Sprunglink zur Eingabe.
+- Responsiv: ab 1024 px zweispaltig; darunter wird die Sidebar zu einer horizontal scrollbaren Kategorieleiste; auf Smartphones randloses Chat-Panel, kompakte Kopfzeile, `dvh` für die Bildschirmtastatur.
 - Icons als eingebettete Inline-SVG-Symbole (gleiche Strichstärke), keine Emoji.
-- Bewegung nur 150–250 ms; `prefers-reduced-motion` schaltet Animationen ab.
-- Komponenten: Chips, Sprechblasen mit Avatar, Eskalationskarte, Statuszeile, mitwachsendes Eingabefeld, aufklappbare Einstellungen, Lade-Punkte, Leerzustand mit Beispielkarten.
+- Bewegung 120–260 ms; `prefers-reduced-motion` schaltet Animationen ab.
+- Zustände: Leerzustand mit Beispielkarten, Lade-Punkte in der Antwort, Ladekreis im Senden-Button, Zeichenzähler mit Warnstufe ab 1800 Zeichen, Fehler-Sprechblasen, Verbindungs- und Eskalationshinweise, Einstellungen als Popover über dem Eingabefeld.
 
 ---
 
