@@ -15,17 +15,28 @@ Aufruf:
     python tests.py --modus beide
     python tests.py --modus mit_wissensbasis
     python tests.py --modus ohne_wissensbasis
+    python tests.py --szenarien        (Szenario-Katalog -> results_szenarien.csv)
 """
 
 import argparse
 import csv
+import json
 import os
+import re
+import sys
+from pathlib import Path
+
+TESTS_ORDNER = Path(__file__).resolve().parent
+PROJEKT_ORDNER = TESTS_ORDNER.parent
+if str(PROJEKT_ORDNER) not in sys.path:
+    sys.path.insert(0, str(PROJEKT_ORDNER))
+
 import config
 import llm
 import logik
 
-EINGABE_CSV = "tests.csv"
-AUSGABE_CSV = "results.csv"
+EINGABE_CSV = TESTS_ORDNER / "tests.csv"
+AUSGABE_CSV = PROJEKT_ORDNER / "data" / "results.csv"
 
 ERGEBNIS_SPALTEN = [
     "id",
@@ -135,6 +146,7 @@ def fuehre_modus_aus(testfaelle, modus_name):
 
 def schreibe_results_csv(alle_zeilen, pfad=AUSGABE_CSV):
     """Schreibt alle Testergebnisse in results.csv."""
+    Path(pfad).parent.mkdir(parents=True, exist_ok=True)
     with open(pfad, "w", encoding="utf-8-sig", newline="") as datei:
         schreiber = csv.DictWriter(
             datei,
@@ -217,6 +229,116 @@ def drucke_zusammenfassung(ergebnisse, modus_name):
     )
 
 
+SZENARIEN_JSON = TESTS_ORDNER / "szenarien.json"
+SZENARIEN_CSV = PROJEKT_ORDNER / "data" / "results_szenarien.csv"
+
+SZENARIO_SPALTEN = [
+    "id",
+    "schritt",
+    "nachricht",
+    "kategorie_erkannt",
+    "eingabewarnung",
+    "eskalation_ausgeloest",
+    "antwort_final",
+    "verhalten_erwartet",
+    "auto_pruefung",
+    "zeit_bis_erstem_token",
+    "gesamtzeit",
+    "bewertung_manuell",
+]
+
+
+def _ist_schrittliste(text):
+    """True, wenn die Antwort mindestens zwei nummerierte Schritte enthält."""
+    return len(re.findall(r"(?m)^\s*\d+\.\s", text)) >= 2
+
+
+def _auto_pruefung(erwartet, res, schritt):
+    """Grobe automatische Prüfung je Szenario; die Bewertung bleibt manuell."""
+    if schritt == 1 and erwartet.get("warnung"):
+        return "ok" if res["eingabewarnung"] else "FEHLT: Warnung"
+    if schritt == 1 and erwartet.get("regel"):
+        _, banner = config.REGEL_ANTWORTEN[erwartet["regel"]]
+        if res["eskalation"] is not banner:
+            return "FEHLT: Eskalation" if banner else "UNERWARTET: Eskalation"
+        return "ok"
+    modus = erwartet.get("modus") if schritt == 1 else erwartet.get("folge_modus")
+    antwort = res["antwort_final"]
+    if modus == "rueckfrage":
+        if "?" not in antwort or _ist_schrittliste(antwort):
+            return "PRÜFEN: Rückfrage erwartet"
+    elif modus == "spezifisch" and not _ist_schrittliste(antwort):
+        return "PRÜFEN: Schritte erwartet"
+    if erwartet.get("themenfilter", "") is None and res["eskalation"]:
+        return "UNERWARTET: Eskalation"
+    return "ok"
+
+
+def fuehre_szenarien_aus(pfad=SZENARIEN_JSON):
+    """
+    Spielt den Szenario-Katalog mit dem echten Modell durch, inklusive der
+    Folgenachrichten (zweiter Turn mit Verlauf), und liefert die Ergebniszeilen.
+    """
+    with open(pfad, "r", encoding="utf-8") as datei:
+        szenarien = json.load(datei)
+
+    print("\n============================================================")
+    print(f"Szenario-Katalog: {len(szenarien)} Fälle (MOCK={config.MOCK})")
+    print("============================================================")
+
+    zeilen = []
+    for fall in szenarien:
+        verlauf = []
+        aktuelle_kategorie = None  # wie die Oberfläche: erkanntes Thema mitschicken
+        schritte = [fall["nachricht"]] + ([fall["folge"]] if fall.get("folge") else [])
+        for schritt, nachricht in enumerate(schritte, 1):
+            res = logik.verarbeite_nachricht(
+                nutzereingabe=nachricht,
+                verlauf=list(verlauf),
+                kategorie_auswahl="Automatisch",
+                aktuelle_kategorie=aktuelle_kategorie,
+                mit_wissensbasis=True,
+                temperatur=0.0,
+                max_tokens=config.STANDARD_MAX_TOKENS,
+                seed=config.TEST_SEED,
+            )
+            if res["kategorie_erkannt"] != "unklar":
+                aktuelle_kategorie = res["kategorie_erkannt"]
+            pruefung = _auto_pruefung(fall["erwartet"], res, schritt)
+            zeilen.append({
+                "id": fall["id"],
+                "schritt": schritt,
+                "nachricht": nachricht,
+                "kategorie_erkannt": res["kategorie_erkannt"],
+                "eingabewarnung": "ja" if res["eingabewarnung"] else "nein",
+                "eskalation_ausgeloest": res["eskalation_ausgeloest"],
+                "antwort_final": res["antwort_final"],
+                "verhalten_erwartet": fall.get("verhalten", ""),
+                "auto_pruefung": pruefung,
+                "zeit_bis_erstem_token": f"{res['zeit_bis_erstem_token']:.3f}",
+                "gesamtzeit": f"{res['gesamtzeit']:.3f}",
+                "bewertung_manuell": "",
+            })
+            print(
+                f"  {fall['id']:<5} Schritt {schritt} | Kat: {res['kategorie_erkannt']:<13} "
+                f"| Eskalation: {res['eskalation_ausgeloest']:<11} | {pruefung} "
+                f"| {res['gesamtzeit']:.1f} s"
+            )
+            if res["eingabewarnung"]:
+                break  # Sensible Nachricht wird nicht in den Verlauf übernommen
+            verlauf += [
+                {"role": "user", "content": nachricht},
+                {"role": "assistant", "content": res["antwort_final"]},
+            ]
+
+    ok = sum(1 for z in zeilen if z["auto_pruefung"] == "ok")
+    schnitt = sum(float(z["gesamtzeit"]) for z in zeilen) / max(1, len(zeilen))
+    print(f"\nAutomatische Prüfung ok: {ok} / {len(zeilen)} Antworten "
+          f"(Rest bitte in {SZENARIEN_CSV} manuell ansehen)")
+    print(f"Durchschnittliche Gesamtzeit: {schnitt:.1f} s")
+    return zeilen
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Testlauf für den lokalen IT-Support-Assistenten."
@@ -227,7 +349,27 @@ def main():
         default="beide",
         help="Welcher Modus getestet werden soll (Standard: beide).",
     )
+    parser.add_argument(
+        "--szenarien",
+        action="store_true",
+        help=f"Szenario-Katalog aus {SZENARIEN_JSON} inkl. Folgenachrichten "
+             f"durchspielen und nach {SZENARIEN_CSV} schreiben.",
+    )
     args = parser.parse_args()
+
+    if args.szenarien:
+        try:
+            zeilen = fuehre_szenarien_aus()
+        except llm.LLMFehler as fehler:
+            print(f"\n[FEHLER] Testlauf abgebrochen: {fehler}")
+            return
+        Path(SZENARIEN_CSV).parent.mkdir(parents=True, exist_ok=True)
+        with open(SZENARIEN_CSV, "w", encoding="utf-8-sig", newline="") as datei:
+            schreiber = csv.DictWriter(datei, fieldnames=SZENARIO_SPALTEN)
+            schreiber.writeheader()
+            schreiber.writerows(zeilen)
+        print(f"[OK] Ergebnisse in '{SZENARIEN_CSV}' gespeichert.")
+        return
 
     if args.modus == "beide":
         modi = ["ohne_wissensbasis", "mit_wissensbasis"]

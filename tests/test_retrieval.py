@@ -304,4 +304,14 @@ def test_kontext_bei_kategorie_ohne_ursachen_und_rueckfragen():
     abschnitte = {retrieval.abschnitt_von(t) for t in gekuerzt["treffer"]}
     assert "lösungsschritte" in abschnitte
     assert not abschnitte & {"typische ursachen", "wichtige rückfragen"}
-    assert len(gekuerzt["kontext"]) < len(info["kontext"])
+    assert len(gekuerzt["kontext"]) <= len(info["kontext"])
+
+
+def test_gezielter_kontext_ist_kuerzer_als_freie_suche():
+    # Neue Auswahl: nur der passende Situations-Abschnitt statt Top-3-Treffer
+    frage = "Am Drucker blinkt ein Licht für Papierstau"
+    frei = retrieval.suche_mit_kontext(frage, quelle="drucker")
+    gezielt = retrieval.waehle_kontext(frage, "drucker")
+    assert gezielt["modus"] == "spezifisch"
+    assert len(gezielt["treffer"]) == 1
+    assert len(gezielt["kontext"]) < len(frei["kontext"])

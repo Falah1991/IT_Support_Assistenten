@@ -17,14 +17,20 @@ Aufruf:
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
+
+TESTS_ORDNER = Path(__file__).resolve().parent
+PROJEKT_ORDNER = TESTS_ORDNER.parent
+if str(PROJEKT_ORDNER) not in sys.path:
+    sys.path.insert(0, str(PROJEKT_ORDNER))
 
 import logik
 import retrieval
 import retrieval_config as cfg
 
-TESTFRAGEN = Path(__file__).resolve().parent / "testfragen.json"
-ERGEBNIS_CSV = Path(__file__).resolve().parent / "retrieval_eval.csv"
+TESTFRAGEN = TESTS_ORDNER / "testfragen.json"
+ERGEBNIS_CSV = PROJEKT_ORDNER / "data" / "retrieval_eval.csv"
 
 
 def lade_fragen():
@@ -110,6 +116,7 @@ def main():
     fragen = lade_fragen()
     zeilen, summe = bewerte(fragen, args.min_score, args.top_k)
 
+    ERGEBNIS_CSV.parent.mkdir(parents=True, exist_ok=True)
     with ERGEBNIS_CSV.open("w", encoding="utf-8", newline="") as datei:
         schreiber = csv.DictWriter(datei, fieldnames=list(zeilen[0].keys()))
         schreiber.writeheader()

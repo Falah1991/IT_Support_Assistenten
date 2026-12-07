@@ -6,6 +6,7 @@ Ablauf:
 - Pro Abschnitt (## Überschrift) einen Chunk erzeugen.
 - Den Abschnitt "Hinweise für die KI (Verhalten)" überspringen.
 - support_only aus Überschrift oder Marker "support_only: true" ableiten.
+- Zeile "Stichwörter: a, b, c" als Feld stichwoerter speichern (nicht im Text).
 - chunks.jsonl für alle Dateien schreiben.
 - Nur neu bauen, wenn sich eine Datei geändert hat (SHA-256 im Manifest).
 
@@ -113,6 +114,26 @@ def _ist_support_only(ueberschrift: str, abschnitt: str) -> bool:
     return False
 
 
+_STICHWORT_PRAEFIXE = ("stichwörter:", "stichwoerter:")
+
+
+def _trenne_stichwoerter(rumpf: str):
+    """
+    Entfernt die Zeile "Stichwörter: a, b, c" aus einem Abschnitt und gibt
+    (text_ohne_zeile, [stichwörter]) zurück. Die Stichwörter steuern die
+    gezielte Auswahl des Abschnitts; an das Modell gehen sie nicht.
+    """
+    stichwoerter = []
+    zeilen = []
+    for zeile in rumpf.splitlines():
+        if zeile.strip().lower().startswith(_STICHWORT_PRAEFIXE):
+            werte = zeile.split(":", 1)[1]
+            stichwoerter.extend(w.strip() for w in werte.split(",") if w.strip())
+        else:
+            zeilen.append(zeile)
+    return "\n".join(zeilen).strip("\n"), stichwoerter
+
+
 def _soll_ueberschrift_uebersprungen_werden(ueberschrift: str) -> bool:
     """Überspringt den Verhaltensabschnitt für die KI."""
     titel = ueberschrift.lower()
@@ -152,6 +173,7 @@ def parse_markdown(dateiname: str, quelle: str, text: str):
         rumpf = abschnitt
         if rumpf.startswith(kopf.strip()):
             rumpf = rumpf[len(kopf.strip()):].lstrip("\n")
+        rumpf, stichwoerter = _trenne_stichwoerter(rumpf)
         teile = _teile_text(rumpf, cfg.MAX_CHARS, cfg.CHUNK_OVERLAP)
         if not teile:
             continue
@@ -167,6 +189,7 @@ def parse_markdown(dateiname: str, quelle: str, text: str):
                 "quelle": quelle,
                 "pfad": pfad,
                 "support_only": support_only,
+                "stichwoerter": stichwoerter,
                 "text": f"{kopf}{teil}".strip(),
             })
     return chunks
@@ -174,6 +197,7 @@ def parse_markdown(dateiname: str, quelle: str, text: str):
 
 def baue_chunks(force: bool = False) -> list:
     """Liest alle Quelldateien und schreibt chunks.jsonl."""
+    cfg.DATA_ORDNER.mkdir(parents=True, exist_ok=True)
     if not force and not muss_neu_gebaut_werden():
         print("[OK] Keine Änderungen an den Wissensdateien. chunks.jsonl bleibt unverändert.")
         with cfg.CHUNKS_DATEI.open("r", encoding="utf-8") as datei:

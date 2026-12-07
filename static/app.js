@@ -35,11 +35,16 @@ function mk(tag, klasse, text) {
   return el;
 }
 function scrollZu(erzwingen = false) { if (erzwingen || z.naheUnten) chat.scrollTop = chat.scrollHeight; }
-function setzeStatus(erreichbar, text) {
+function setzeStatus(erreichbar, text, titel = text) {
   statusDot.classList.remove("is-online", "is-offline", "is-checking");
   statusDot.classList.add(erreichbar ? "is-online" : "is-offline");
   statusText.textContent = text;
-  serverStatus.title = text;
+  serverStatus.title = titel;
+}
+/* Kurzer Modellname für die Anzeige: ohne Ordner, .gguf und Split-Endung */
+function kurzerModellname(name) {
+  return String(name || "Modell").split(/[\\/]/).pop()
+    .replace(/\.gguf$/i, "").replace(/-\d{5}-of-\d{5}$/i, "") || "Modell";
 }
 function zeigeVerbindung(art) {
   const [titel, text] = HINWEIS[art] || HINWEIS.backend;
@@ -281,7 +286,9 @@ async function holeStatus() {
     }
     z.kontakt = daten.kontakt || ""; privacyText.textContent = daten.hinweis;
     if (daten.erreichbar) {
-      setzeStatus(true, `${daten.mock ? "Mock-Betrieb" : "Server erreichbar"} · ${daten.modell || "Modell"}`);
+      const modus = daten.mock ? "Mock-Betrieb" : "Online";
+      setzeStatus(true, `${modus} · ${kurzerModellname(daten.modell)}`,
+        `${daten.mock ? "Mock-Betrieb" : "Server erreichbar"} · ${daten.modell || "Modell"}`);
       connectionNotice.hidden = true;
     } else { setzeStatus(false, "Sprachmodell nicht erreichbar"); zeigeVerbindung("modell"); }
   } catch { setzeStatus(false, "Server nicht erreichbar"); zeigeVerbindung("backend"); }

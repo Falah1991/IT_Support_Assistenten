@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0f1629" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#080c16" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f1f25">
   <title>IT-Support-Assistent</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
@@ -40,8 +39,11 @@
       <path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
     </symbol>
     <symbol id="icon-auto" viewBox="0 0 24 24">
-      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/>
-      <path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/>
+      <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/>
+    </symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+      <path d="M12 19V5"/>
+      <path d="M6 11l6-6 6 6"/>
     </symbol>
     <symbol id="icon-send" viewBox="0 0 24 24">
       <path d="M4.5 12.2L20 4.5l-4.4 15.6-4.1-5.9-5-2z"/>
@@ -104,82 +106,67 @@
   <a class="skip-link" href="#messageInput">Zur Eingabe springen</a>
 
   <div class="app">
-    <aside class="sidebar" aria-label="Navigation und Hinweise">
-      <div class="brand">
-        <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
-        <span class="brand-text">
-          <span class="brand-title">
-            <span class="brand-title-full">IT-Support-Assistent</span>
-            <span class="brand-title-short">IT-Support</span>
-          </span>
-          <span class="brand-subtitle">Lokale Erste Hilfe · Windows 11</span>
-        </span>
-      </div>
+    <aside class="rail" aria-label="Navigation">
+      <span class="rail-brand" title="IT-Support-Assistent">
+        <svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
+        <span class="sr-only">IT-Support-Assistent</span>
+      </span>
 
-      <button type="button" class="btn btn--primary btn--new" id="newProblemBtn"
-              aria-label="Neues Problem beginnen" title="Neues Problem beginnen">
-        <svg class="icon icon--small" aria-hidden="true"><use href="#icon-plus"></use></svg>
-        <span class="btn-label">Neues Problem</span>
-      </button>
-
-      <nav class="side-nav" aria-labelledby="categoryLabel">
-        <h2 class="side-heading" id="categoryLabel">Problembereich</h2>
-        <div class="chips" id="categoryChips" role="group" aria-labelledby="categoryLabel">
-          <button type="button" class="chip is-active" data-kategorie="Automatisch" aria-pressed="true">
-            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-auto"></use></svg></span>
-            <span class="chip-text"><span class="chip-label">Automatisch</span><span class="chip-desc">Bereich wird erkannt</span></span>
-          </button>
-          <button type="button" class="chip" data-kategorie="wlan" aria-pressed="false">
-            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-wifi"></use></svg></span>
-            <span class="chip-text"><span class="chip-label">WLAN</span><span class="chip-desc">Netzwerk &amp; Verbindung</span></span>
-          </button>
-          <button type="button" class="chip" data-kategorie="drucker" aria-pressed="false">
-            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-printer"></use></svg></span>
-            <span class="chip-text"><span class="chip-label">Drucker</span><span class="chip-desc">Drucken &amp; Warteschlange</span></span>
-          </button>
-          <button type="button" class="chip" data-kategorie="softwarestart" aria-pressed="false">
-            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-window"></use></svg></span>
-            <span class="chip-text"><span class="chip-label">Softwarestart</span><span class="chip-desc">Programme &amp; Apps</span></span>
-          </button>
-          <button type="button" class="chip" data-kategorie="speicherplatz" aria-pressed="false">
-            <span class="chip-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-disk"></use></svg></span>
-            <span class="chip-text"><span class="chip-label">Speicherplatz</span><span class="chip-desc">Festplatte &amp; Speicher</span></span>
+      <nav class="rail-pill" aria-label="Aktionen und Problembereich">
+        <div class="rail-group">
+          <button type="button" class="rail-btn rail-btn--new" id="newProblemBtn">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Neues Problem</span><span class="chip-desc">Chat leeren und neu beginnen</span></span>
           </button>
         </div>
-        <p class="side-hint">Optional – ohne Auswahl erkennt der Assistent den Bereich selbst.</p>
+        <div class="rail-group chips" id="categoryChips" role="group" aria-labelledby="categoryLabel">
+          <span class="sr-only" id="categoryLabel">Problembereich (optional – ohne Auswahl erkennt der Assistent den Bereich selbst)</span>
+          <button type="button" class="rail-btn chip is-active" data-kategorie="Automatisch" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#icon-auto"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Automatisch</span><span class="chip-desc">Bereich wird automatisch erkannt</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="wlan" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-wifi"></use></svg>
+            <span class="rail-tip"><span class="chip-label">WLAN</span><span class="chip-desc">Netzwerk &amp; Verbindung</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="drucker" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Drucker</span><span class="chip-desc">Drucken &amp; Warteschlange</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="softwarestart" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-window"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Softwarestart</span><span class="chip-desc">Programme &amp; Apps</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="speicherplatz" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-disk"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Speicherplatz</span><span class="chip-desc">Festplatte &amp; Speicher</span></span>
+          </button>
+        </div>
       </nav>
-
-      <section class="privacy-note" role="note" aria-labelledby="privacyTitle">
-        <span class="privacy-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-lock"></use></svg></span>
-        <div class="privacy-body">
-          <h2 class="privacy-title" id="privacyTitle">Datenschutzhinweis</h2>
-          <p id="privacyText">Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.</p>
-        </div>
-      </section>
-
-      <footer class="footer">
-        <ul class="trust-list" aria-label="Betriebsmerkmale">
-          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Lokal im Netzwerk</li>
-          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Keine Speicherung von Chatverläufen</li>
-          <li><svg class="icon icon--small" aria-hidden="true"><use href="#icon-check"></use></svg>Keine Cookies</li>
-        </ul>
-      </footer>
-
-      <div class="server-status" id="serverStatus" role="status" aria-live="polite" title="Verbindungsstatus">
-        <span class="status-dot" id="statusDot"></span>
-        <span class="status-text" id="statusText">Verbinde …</span>
-      </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div class="topbar-title">
-          <h1 id="chatTitle">Support-Chat</h1>
-          <p>Erste Hilfe für Windows 11 · Antworten werden lokal erzeugt und nicht gespeichert</p>
+          <span class="topbar-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chat"></use></svg></span>
+          <div class="topbar-text">
+            <span class="topbar-eyebrow">IT-Support-Assistent</span>
+            <h1 id="chatTitle">Support-Chat</h1>
+            <ul class="topbar-meta" aria-label="Eigenschaften des Chats">
+              <li>Erste Hilfe für Windows 11</li>
+              <li>Lokal im Netzwerk</li>
+              <li>Keine Speicherung von Chatverläufen</li>
+              <li>Keine Cookies</li>
+            </ul>
+          </div>
         </div>
         <div class="topbar-badges">
           <span class="badge badge--accent warmup-status" id="warmupStatus" role="status" hidden></span>
           <span class="badge recognized" id="recognizedCategory" hidden></span>
+          <div class="server-status" id="serverStatus" role="status" aria-live="polite" title="Verbindungsstatus">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-text" id="statusText">Verbinde …</span>
+          </div>
         </div>
       </header>
 
@@ -208,8 +195,8 @@
 
       <section class="chat" id="chat" aria-labelledby="chatTitle" aria-live="polite" aria-relevant="additions text">
         <div class="empty-state" id="emptyState">
-          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
-          <h2>Wie können wir helfen?</h2>
+          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-auto"></use></svg></span>
+          <h2>Wie können wir <span class="grad-text">helfen?</span></h2>
           <p>Beschreiben Sie Ihr IT-Problem in eigenen Worten. Wir fragen bei Bedarf nach und geben eine kurze, sichere Anleitung.</p>
           <p class="example-label">Häufige Anliegen</p>
           <div class="example-grid">
@@ -283,7 +270,7 @@
             <div class="composer-toolbar">
               <button type="button" class="settings-toggle" id="settingsToggle"
                       aria-expanded="false" aria-controls="settingsPanel">
-                <svg class="icon icon--small" aria-hidden="true"><use href="#icon-settings"></use></svg>
+                <svg class="icon icon--small" aria-hidden="true"><use href="#icon-auto"></use></svg>
                 <span>Einstellungen</span>
                 <svg class="icon icon--small chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
               </button>
@@ -293,12 +280,17 @@
                   <span class="char-count" id="charCount">0 / 2000</span>
                 </span>
                 <button type="submit" class="send-btn" id="sendBtn" aria-label="Nachricht senden" title="Senden">
-                  <svg class="icon icon--small" aria-hidden="true"><use href="#icon-send"></use></svg>
+                  <svg class="icon icon--small" aria-hidden="true"><use href="#icon-arrow-up"></use></svg>
                 </button>
               </div>
             </div>
           </form>
         </div>
+
+        <p class="privacy-note" role="note">
+          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-lock"></use></svg>
+          <span><span class="sr-only">Datenschutzhinweis: </span><span id="privacyText">Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.</span></span>
+        </p>
       </div>
     </main>
   </div>

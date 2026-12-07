@@ -235,6 +235,15 @@ def _mock_generiere_antwort(nachrichten):
         and "kein passender" not in nutzer_klein
     )
 
+    # Rückfrage-Modus (Schilderung zu allgemein): Fragen aus dem Kontext stellen
+    if "noch zu allgemein" in nutzer_klein:
+        fragen = re.findall(r"(?m)^\s*\d\.\s+(.+\?)\s*$", nutzer_text)[:2]
+        if fragen:
+            return (
+                "Damit ich Ihnen gezielt helfen kann, benötige ich noch kurz zwei Angaben:\n"
+                + "\n".join(f"- {frage}" for frage in fragen)
+            )
+
     # 3. Fall: Kategorie anhand der Nutzernachricht bestimmen
     if kategorie == "wlan" or any(w in frage_klein for w in ["wlan", "wifi", "flugmodus", "weltkugel"]):
         if hat_wissensbasis:
@@ -479,6 +488,12 @@ def chat_stream(nachrichten, temperatur=None, max_tokens=None, seed=None,
                 "token_anzahl": token_anzahl,
                 "modellname": modell,
             }
+    except requests.exceptions.RequestException as exc:
+        # z. B. llama-server während der Antwort beendet (Verbindung getrennt)
+        raise LLMFehler(
+            "Die Verbindung zum llama-server wurde während der Antwort "
+            "unterbrochen. Bitte prüfen Sie, ob der llama-server noch läuft."
+        ) from exc
     finally:
         mit_stream.close()
 

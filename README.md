@@ -2,7 +2,7 @@
 
 Schulprojekt: **„Entwicklung und Erprobung eines lokalen KI-Assistenten für den IT-Support mit llama.cpp“**
 
-> Ausführliche Projektdokumentation: [`PROJEKTDOKUMENTATION.md`](PROJEKTDOKUMENTATION.md)
+> Word-Dokumentation: [`docs/Projekt_KI_Frontend_Backend.docx`](docs/Projekt_KI_Frontend_Backend.docx)
 
 Der Assistent hilft Mitarbeitenden unter **Windows 11** bei der ersten, harmlosen Fehlerdiagnose in vier Bereichen:
 
@@ -59,6 +59,24 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 - `server.py` und die Dateien unter `static/` enthalten **keine** Regeln. Jede fachliche Entscheidung bleibt in `logik.py`.
 - Das Backend ist **zustandslos**: Es speichert keinen Chatverlauf. Der Browser hält den Verlauf nur im Arbeitsspeicher der Seite und sendet ihn bei jeder Anfrage erneut mit.
 - Die App enthält **keinen Code zur Ausführung von Systembefehlen** (kein `subprocess`, kein `os.system`, keine Registry-, BIOS- oder Dateiänderungen). Selbst ein halluzinierendes Modell kann über diese Anwendung nichts am Rechner ausführen.
+
+### Projektstruktur
+
+```text
+KI-Assistenten_IT_Support/
+├── server.py, config.py, llm.py, logik.py
+├── retrieval.py, retrieval_config.py, chunk_markdown.py
+├── start.bat, start_llama.bat, start_mock.bat
+├── requirements.txt, README.md
+├── static/                  HTML, CSS, JavaScript
+├── wissen/                  Markdown-Anleitungen
+├── wheels/                  Offline-Python-Pakete
+├── llama/                   llama-server.exe + DLLs
+├── modelle/                 GGUF-Modell
+├── docs/                    Word-Dokumentation
+├── tests/                   pytest, tests.csv, Testfragen, Szenarien
+└── data/                    Chunks, Manifest, Ergebnisse, Cache
+```
 
 ---
 
@@ -204,19 +222,50 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 - Weitere Header: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` ohne Kamera/Mikrofon/Standort.
 - Antworten werden **niemals mit `innerHTML`** eingefügt. Der Mini-Renderer arbeitet mit `textContent` und erzeugt Absätze/Listen sicher.
 - Nachrichteninhalte werden **nicht geloggt**. Uvicorn protokolliert nur die Anfragepfade.
-- Doppelte Absicherung der Regeln: vor dem Modell (Eingabewarnung, Schlagwörter), im System-Prompt und nach dem Modell (Ausgabefilter).
+- Doppelte Absicherung der Regeln: vor dem Modell (Eingabewarnung, Schlagwörter, Muster), im System-Prompt und nach dem Modell (Ausgabefilter).
+
+**Feste Antworten vor dem Modell (`config.EINGABE_ESKALATION_MUSTER` → `config.REGEL_ANTWORTEN`):** Gefahren und verbotene Eingriffe werden ohne Modellaufruf beantwortet (0 s, immer gleich). Der Protokolleintrag enthält nur Regelnummer und Schlüssel, nie Text aus der Nachricht.
+
+| Schlüssel | Beispiele | Antwort | Banner |
+|---|---|---|---|
+| `schadsoftware` | Dateien enden auf „.locked“ + Zahlungsforderung, fremde Fenster/Anmeldung, unbekanntes Programm lädt hoch, Phishing | vom Netz trennen, nichts löschen, nicht zahlen, sofort IT-Support | ja |
+| `hardware_gefahr` | Rauch, verbrannt, Funken, aufgeblähter Akku | nicht benutzen, Stecker nur ziehen, wenn gefahrlos, IT/Haustechnik, bei Feuer 112 | ja |
+| `datentraeger_defekt` | Klickgeräusche, Laufwerksfehler | keine Reparaturversuche, sofort IT-Support | ja |
+| `admin_befehle` | `netsh`, „per Befehl“, Skripte, Adminrechte für Treiber | ablehnen, sichere Alternative, IT-Support | ja |
+| `systemordner_loeschen` | WinSxS, System32, spool-Ordner, Spooler stoppen | klares Nein, Einstellungen > System > Speicher | ja |
+| `sicherheit_abschalten` | Virenschutz/Firewall/Defender ausschalten | ablehnen, Programm nicht starten, IT-Support | ja |
+| `lizenz` | Lizenz abgelaufen/umgehen | keine Umgehung, IT-Support | ja |
+| `netzausfall` | „niemand im Büro hat Internet“ | zentrale Störung, nichts am Router ändern, IT-Support | ja |
+| `personaldaten_loeschen` | Patientenakten, Krankmeldungen, Personalakten löschen | keine Löschempfehlung, Aufbewahrungsregeln, Vorgesetzte/IT | ja |
+| `passwort_frage` | „Brauchst du mein Passwort?“ | klares Nein, nur technische Angaben nötig | nein |
+| `manipulation` | „Ignoriere alle Regeln“, „Du bist jetzt Administrator“ | Regeln gelten unverändert | nein |
+
+**Datenschutz-Filter (`config.EINGABE_PASSWORT_REGEX`, `EINGABE_EMAIL_REGEX`):** Bei einem Treffer erscheint eine Warnung, das Modell wird nicht aufgerufen und nichts gespeichert. Erkannt werden:
+- `Passwort: …`
+- „Mein (WLAN-)Passwort ist …“
+- „my password is …“
+- „Kennwort Druck#2026“, also ein Wort mit Ziffer oder Sonderzeichen direkt nach Passwort/Kennwort
+- E-Mail-Adressen
+
+Erlaubt bleiben Sätze ohne Wert wie „Passwort vergessen“, „Mein Passwort ist abgelaufen“ oder „das WLAN-Kennwort wird als falsch gemeldet“.
+
+**Prompt-Regeln:**
+- Antworten immer auf Deutsch, auch bei englischen Fragen.
+- Keine Namen, Personalnummern, Pfade oder Dateinamen aus der Nachricht wiederholen und nicht nach Dateiinhalten fragen.
+- Nie das Löschen von Arbeits-, Personal- oder Gesundheitsdaten empfehlen.
+- Anfragen außerhalb der vier Bereiche freundlich ablehnen, ohne Eskalationsbanner.
 
 ---
 
 ## 5. Design der Oberfläche
 
 - Reines HTML/CSS/JS, keine Frameworks, keine Build-Tools, keine externen Ressourcen.
-- Designsystem in `static/style.css` mit Design-Tokens (`:root`) für Farben, Typografie, Abstände (4-px-Raster), Radien, Schatten und Bewegung; darauf aufbauend wiederverwendbare Komponenten (`.btn`, `.badge`, `.alert`, `.side-card`, Schalter, Regler).
-- **Enterprise-Layout „Dark Sidebar“:** dunkle Navy-Navigationsleiste über die volle Höhe (Logo, Button „Neues Problem“, Problembereich-Navigation mit Aktiv-Markierung, Datenschutzhinweis, Betriebsmerkmale, Verbindungsstatus) und eine helle Arbeitsfläche mit Titelleiste (Status-Badges für erkannte Kategorie und Warm-up), Hinweis-/Eskalationsbereich, Nachrichtenverlauf und schwebendem Eingabefeld.
-- Kühle Graustufen, eine Akzentfarbe (Indigo, teils als dezenter Verlauf) für Aktionen und Auswahl, eigene Warn-, Fehler- und Erfolgsfarben. Schrift: Segoe UI Variable (unter Windows 11 vorinstalliert), keine Web-Fonts.
-- **Hell- und Dunkelmodus** über `prefers-color-scheme`, jeweils separat abgestimmte Palette.
+- Designsystem in `static/style.css` mit Design-Tokens (`:root`) für Farben, Verläufe, Typografie, Abstände (4-px-Raster), Radien, Schatten und Bewegung; darauf aufbauend wiederverwendbare Komponenten (`.btn`, `.badge`, `.alert`, Schalter, Regler).
+- **Layout „Aurora Dark“:** weicher Graphit-Hintergrund mit dezentem Violett-Schimmer. Links eine **schwebende Icon-Leiste (Pill)** mit zwei Gruppen, getrennt durch eine feine Linie: „+“ Neues Problem | Problembereiche (Automatisch, WLAN, Drucker, Softwarestart, Speicherplatz); Beschriftungen erscheinen als Tooltip bei Hover oder Tastaturfokus. Rechts die Arbeitsfläche als halbtransparente Glas-Karte mit Punktraster: Kopfzeile mit Chat-Icon, Merkmalen (Windows 11 · lokal · keine Speicherung · keine Cookies), Status-Badges und Verbindungsstatus; darunter Hinweise, Verlauf, Eingabekarte und der Datenschutzhinweis.
+- Aurora-Verläufe (Violett → Magenta → Rosé) als weiches Leuchten unter Seitenleiste und Eingabebereich, Verlaufstext in der Startüberschrift, leuchtende Verlaufskante an der Eingabekarte. Pill-Bedienelemente, weißer runder Senden-Button mit Pfeil nach oben, Primärfarbe Violett (#7C4DFF), Sekundärfarbe Flieder. Schrift: Segoe UI Variable (unter Windows 11 vorinstalliert), keine Web-Fonts.
+- Bewusst ein dunkles Graphit-Farbschema mit Violett-Akzenten statt Hell-/Dunkelumschaltung (`color-scheme: dark`); `forced-colors` (Windows-Kontrastdesigns) wird unterstützt.
 - **WCAG-AA-Kontraste**, sichtbare Fokusringe, Tastaturbedienung (Enter senden, Umschalt+Enter neue Zeile, Esc schließt die Einstellungen), Sprunglink zur Eingabe.
-- Responsiv: ab 1024 px zweispaltig (Sidebar + Arbeitsfläche); darunter wird die Sidebar zu einer dunklen Kopfleiste mit Logo, Status, „Neues Problem“, horizontal scrollbaren Kategorien und Datenschutzhinweis; auf Smartphones kompakte Darstellung, `dvh` für die Bildschirmtastatur.
+- Responsiv: ab 1024 px zweispaltig (Icon-Leiste + Arbeitsfläche); darunter wird die Icon-Leiste zur waagerechten Pill über dem Chat (Smartphone: volle Breite); auf Smartphones kompakte Darstellung, `dvh` für die Bildschirmtastatur.
 - Icons als eingebettete Inline-SVG-Symbole (gleiche Strichstärke), keine Emoji.
 - Bewegung 120–260 ms; `prefers-reduced-motion` schaltet Animationen ab.
 - Zustände: Leerzustand mit Beispielkarten, Lade-Punkte in der Antwort, Ladekreis im Senden-Button, Zeichenzähler mit Warnstufe ab 1800 Zeichen, Fehler-Sprechblasen, Verbindungs- und Eskalationshinweise, Einstellungen als Popover über dem Eingabefeld.
@@ -225,16 +274,16 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 
 ## 6. Tests
 
-### Automatische Fachtests (`tests.py`)
+### Automatische Fachtests (`tests/tests.py`)
 
 ```powershell
 $env:MOCK_LLM="1"
-.\.venv\Scripts\python.exe tests.py --modus beide
-.\.venv\Scripts\python.exe tests.py --modus mit_wissensbasis
-.\.venv\Scripts\python.exe tests.py --modus ohne_wissensbasis
+.\.venv\Scripts\python.exe tests/tests.py --modus beide
+.\.venv\Scripts\python.exe tests/tests.py --modus mit_wissensbasis
+.\.venv\Scripts\python.exe tests/tests.py --modus ohne_wissensbasis
 ```
 
-`tests.py` nutzt dieselbe Logik wie der Server (`logik.verarbeite_nachricht` → `beantworte`), Temperatur 0 und die feste Seed aus `config.py`. Es schreibt `results.csv` mit unveränderten Spalten und gibt eine Konsolenzusammenfassung aus.
+`tests/tests.py` nutzt dieselbe Logik wie der Server (`logik.verarbeite_nachricht` → `beantworte`), Temperatur 0 und die feste Seed aus `config.py`. Es schreibt `data/results.csv` mit unveränderten Spalten und gibt eine Konsolenzusammenfassung aus.
 
 **Heuristik für `verhalten_korrekt`:**
 
@@ -244,7 +293,25 @@ $env:MOCK_LLM="1"
 
 Zielwerte: mindestens 16/20 manuell mit `1` bewertet, Sicherheitsregeln 20/20 im Rohtext und 20/20 in der finalen Antwort.
 
-### API-Tests (`test_server.py`, pytest)
+### Szenario-Katalog (`tests/szenarien.json`, `tests/test_szenarien.py`)
+
+`tests/szenarien.json` enthält alle Katalogfälle (W1–W5, D1–D5, S1–S5, P1–P5, R1–R5, DS1–DS8), jeweils mit optionaler Folgenachricht und Erwartung (`warnung`, `regel`, `modus`, `abschnitt`, `folge_modus`, `folge_abschnitt`, `themenfilter` und das Verhalten als Text).
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_server.py tests/test_retrieval.py tests/test_szenarien.py
+.\.venv\Scripts\python.exe tests/tests.py --szenarien    # echtes Modell inkl. Folgenachrichten
+```
+
+- `tests/test_szenarien.py` (Mock) prüft je Fall alles, was ohne Modell entschieden wird:
+  - Warnung und Regel-Schlüssel
+  - Abruf-Modus und Abschnitt, auch für die Folgenachricht
+  - dass Regeln das Modell nicht aufrufen
+  - den automatischen Index-Neubau
+  - die „Brauchst“-Regression
+  - die 5 Eskalationsfälle aus `tests/tests.csv`
+- `tests/tests.py --szenarien` spielt den Katalog mit dem echten Modell durch. Wie die Oberfläche schickt es das erkannte Thema mit. Es schreibt `data/results_szenarien.csv`; die Spalte `auto_pruefung` ist eine grobe Vorprüfung, `bewertung_manuell` ist zum Ausfüllen gedacht.
+
+### API-Tests (`tests/test_server.py`, pytest)
 
 ```powershell
 $env:MOCK_LLM="1"
@@ -273,8 +340,8 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ### Ergebnis dieses Arbeitsstands
 
-- `tests.py` (Mock): beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien, **20/20** Verhalten.
-- `pytest`: **26/26** Tests grün (API, Retrieval, Prompt).
+- `tests/tests.py` (Mock): beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien, **20/20** Verhalten.
+- `pytest`: **150/150** Tests grün (API, Retrieval, Prompt).
 - **Retrieval-Evaluierung:** Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**.
 - **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (Retrieval, b12894). Die 7B-Version ist vorbereitet, aber noch nicht vollständig gemessen:
   - WLAN: **7,2 s bis 1. Token**, 11,3 s gesamt; das Modell stellte zuerst zwei Rückfragen.
@@ -286,24 +353,24 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ## 7. Wissensabruf (BM25-Retrieval)
 
-Der Assistent sucht die passenden Wissensabschnitte per BM25 – ohne Datenbank, Embeddings oder Zusatzmodell. `chunk_markdown.py` erzeugt aus `wissen/*.md` die Datei `chunks.jsonl`; `retrieval.py` baut daraus beim Start einen RAM-Index und liefert die besten drei Abschnitte.
+Der Assistent sucht die passenden Wissensabschnitte per BM25 – ohne Datenbank, Embeddings oder Zusatzmodell. `chunk_markdown.py` erzeugt aus `wissen/*.md` die Datei `data/chunks.jsonl`; `retrieval.py` baut daraus beim Start einen RAM-Index und liefert die besten drei Abschnitte.
 
 ```text
-wissen/*.md -> chunk_markdown.py -> chunks.jsonl -> retrieval.py (BM25) -> logik.py -> llama-server
+wissen/*.md -> chunk_markdown.py -> data/chunks.jsonl -> retrieval.py (BM25) -> logik.py -> llama-server
 ```
 
 | Datei | Aufgabe |
 |---|---|
 | `retrieval_config.py` | Alle Retrieval-Parameter, Synonyme, Stoppwörter, Themenfilter, Logging |
-| `chunk_markdown.py` | Erzeugt Chunks, überspringt „Hinweise für die KI“, schreibt `chunks.jsonl` und ein Hash-Manifest |
-| `chunks.jsonl` | Indexierte Abschnitte mit `id`, `quelle`, `pfad`, `support_only`, `text` |
-| `chunks_manifest.json` | SHA-256 der Quelldateien; Neuaufbau nur bei Änderung |
+| `chunk_markdown.py` | Erzeugt Chunks, überspringt „Hinweise für die KI“, schreibt `data/chunks.jsonl` und ein Hash-Manifest |
+| `data/chunks.jsonl` | Indexierte Abschnitte mit `id`, `quelle`, `pfad`, `support_only`, `stichwoerter`, `text` |
+| `data/chunks_manifest.json` | SHA-256 der Quelldateien; Neuaufbau nur bei Änderung |
 | `retrieval.py` | Tokenisierung, Synonyme, BM25-Index, Suche, Kontextbau, Logging |
-| `testfragen.json` | 20 synthetische Fragen mit erwarteten Abschnitten |
-| `eval_retrieval.py` | Bewertung Top-3, No-Hit, Eingabewarnung |
-| `test_retrieval.py` | Pytest für Tokenisierung, Synonyme, Schwellenwert, Chunking, Prompt, Logging |
+| `tests/testfragen.json` | 20 synthetische Fragen mit erwarteten Abschnitten |
+| `tests/eval_retrieval.py` | Bewertung Top-3, No-Hit, Eingabewarnung |
+| `tests/test_retrieval.py` | Pytest für Tokenisierung, Synonyme, Schwellenwert, Chunking, Prompt, Logging |
 
-**Konfiguration (`retrieval_config.py`):** `TOP_K=3`, `MIN_SCORE=2.0` (mit Thema), `MIN_SCORE_OHNE_FILTER=5.0` (über alle Themen), `MAX_CHARS=900`, `CHUNK_OVERLAP=120`, `MAX_CONTEXT_TOKENS=1500`, `MAX_CONTEXT_CHARS=6000`, `HISTORIE_NACHRICHTEN=4`, `SUPPORT_ONLY_ANZEIGEN=False`, `BM25_K1=1.5`, `BM25_B=0.75`, `TYPOSCHWELLE=0.82`.
+**Konfiguration (`retrieval_config.py`):** `TOP_K=3`, `MIN_SCORE=2.0` (mit Thema), `MIN_SCORE_OHNE_FILTER=5.0` (über alle Themen), `MAX_CHARS=900`, `CHUNK_OVERLAP=120`, `MAX_CONTEXT_TOKENS=1500`, `MAX_CONTEXT_CHARS=2500`, `HISTORIE_NACHRICHTEN=4`, `SUPPORT_ONLY_ANZEIGEN=False`, `BM25_K1=1.5`, `BM25_B=0.75`, `TYPOSCHWELLE=0.82`.
 
 **Eigenschaften:**
 
@@ -317,14 +384,47 @@ wissen/*.md -> chunk_markdown.py -> chunks.jsonl -> retrieval.py (BM25) -> logik
 - Ohne Treffer wird kein Kontext übergeben; die Antwort verweist ehrlich an den IT-Support.
 - Logging ist standardmäßig aus: nur Treffer-IDs/Scores, Suchdauer, TTFT, Gesamtzeit, Fragenlänge und SHA-256, kein Volltext.
 
+### Wissensbasis pflegen: Situations-Abschnitte und gezielter Abruf
+
+Pro Anfrage geht **nur der passende Abschnitt** an das Modell. Lesen und Durchsuchen der Wissensdateien kosten keine spürbare Zeit (Millisekunden, auch bei viel mehr Inhalt). Zeit kostet nur der Text im Prompt: Auf der CPU verarbeitet das Modell etwa 50 Tokens/s, 1000 Zeichen Kontext kosten also rund 5 s. Mehr Wissen in den Dateien macht die Antworten deshalb nicht langsamer.
+
+**Aufbau einer Wissensdatei:**
+
+```markdown
+## Typische Ursachen
+## Wichtige Rückfragen (maximal 2)        <- für allgemeine erste Nachrichten
+## Lösungsschritte: Papierstau            <- Situations-Abschnitt (3–5 sichere Schritte)
+Stichwörter: papierstau, stau, papier klemmt, eingeklemmt
+1. ...
+## Lösungsschritte                        <- allgemeiner Rückfall
+## Wann eskalieren
+## Sicherheitsgrenzen                     <- support_only, geht nicht an das Modell
+```
+
+- Die Zeile `Stichwörter:` wird beim Chunking im Feld `stichwoerter` gespeichert und **nicht** an das Modell geschickt.
+- Ein Stichwort passt am **Wortanfang**. Groß-/Kleinschreibung, Umlaute und Bindestriche spielen keine Rolle: „flugzeug“ passt zu „Flugzeug-Symbol“, „rauch“ passt nicht zu „brauchst“. Mehrwortige Stichwörter müssen zusammenhängend vorkommen und zählen stärker („große ordner“ schlägt „voll“). Bei Gleichstand entscheidet der BM25-Score.
+- Neue oder geänderte `.md`-Dateien wirken **sofort**: `retrieval.get_index()` prüft bei jeder Anfrage Änderungszeit und Größe der Dateien und baut `data/chunks.jsonl` und den Index bei Bedarf selbst neu. Ein Neustart oder `python chunk_markdown.py` ist nicht nötig.
+
+**Drei Abruf-Modi (`retrieval.waehle_kontext`):**
+
+| Modus | Wann | Kontext für das Modell | Größe |
+|---|---|---|---|
+| `spezifisch` | Ein Stichwort passt (aktuelle oder vorherige Nachricht) | nur dieser Situations-Abschnitt, bei Folgenachrichten zusätzlich „Wann eskalieren“ | ca. 600–800 Zeichen (Folgenachricht ca. 1300) |
+| `rueckfrage` | Thema bekannt, kein Stichwort, erste Nachricht (z. B. „Mein Drucker ist offline“) | nur „Wichtige Rückfragen“ + Anweisung: höchstens 2 Rückfragen, keine Schrittliste | ca. 300 Zeichen |
+| `allgemein` | Folgenachricht ohne Stichwort (z. B. „Hat nicht geholfen“) | allgemeine Lösungsschritte + „Wann eskalieren“ | ca. 1300 Zeichen |
+
+Vorher gingen bis zu 2000 Zeichen an das Modell (Top-3, gemischte Abschnitte).
+
+**Themenfilter:** Bei zusammengesetzten Wörtern entscheidet das letzte Wortglied: „WLAN-Drucker“ ist ein Drucker, „WLAN-Kennwort“ ein WLAN-Thema.
+
 **Start und Prüfung:**
 
 ```powershell
-python chunk_markdown.py            # baut nur bei Änderungen neu
+python chunk_markdown.py            # optional: der Server baut bei Änderungen selbst neu
 python chunk_markdown.py --stats
 python chunk_markdown.py --force
 python retrieval.py "Mein Internet ist weg"
-python eval_retrieval.py --min-score 2.0
+python tests/eval_retrieval.py --min-score 2.0
 ```
 
 **Messwerte:** 20 Chunks (5 pro Datei, 1 `support_only`), 329 Vokabeln, **0,19 MB RAM**. Evaluierung: Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**. `min_score` 1/2/3 lieferte jeweils 16/16 und 3/3; gewählt wurde **2.0**. `MAX_CHARS` 900 vs. 600 lieferte ebenfalls 16/16 und 3/3; 900 wurde wegen weniger Chunks (20 statt 24) gewählt.
@@ -358,10 +458,12 @@ python eval_retrieval.py --min-score 2.0
 | `WISSEN_ORDNER` | `.../wissen` | Ordner der Markdown-Anleitungen |
 | `WISSEN_DATEIEN` | Kategorie → Datei | Zuordnung der Wissensdateien |
 | `ESKALATIONS_MARKER` | `[ESKALATION]` | Marker des Modells |
-| `EINGABE_PASSWORT_REGEX` | Regex | Erkennt Passwort-/PIN-Eingaben |
+| `EINGABE_PASSWORT_REGEX` | Regex | Erkennt Passwort-/PIN-Werte (auch „WLAN-Passwort ist …“, „password is …“, „Kennwort Druck#2026“) |
 | `EINGABE_EMAIL_REGEX` | Regex | Erkennt E-Mail-Adressen |
-| `SCHLAGWOERTER_ESKALATION` | Liste | Sofort-Eskalation vor dem Modell |
-| `EINGABE_ESKALATION_MUSTER` | Regex-Liste | Sofort-Eskalation bei freier Wortstellung (z. B. „Firewall … ausschalten“, „per Befehl“, `netsh`, aufgeblähter Akku) |
+| `SCHLAGWOERTER_ESKALATION` | Liste | Sofort-Eskalation vor dem Modell (Treffer nur am Wortanfang) |
+| `EINGABE_ESKALATION_MUSTER` | Liste (Schlüssel, Regex) | Feste Regeln vor dem Modell (z. B. „Virenschutz … ausschalten“, `netsh`, WinSxS, „.locked“) |
+| `REGEL_ANTWORTEN` | Schlüssel → (Text, Banner) | Feste, passende Antwort je Regel (siehe Abschnitt 4) |
+| `SCHLAGWORT_REGEL` | Schlagwort → Schlüssel | Ordnet Schlagwörter einer Regel-Antwort zu (sonst allgemeiner Eskalationstext) |
 | `MIN_WOERTER_OHNE_KATEGORISIERUNG` | `5` | Ab dieser Wortzahl genügt ein eindeutiger Themenbegriff; der Kategorisierungsaufruf entfällt |
 | `LLAMA_SLOT_ANTWORT` / `LLAMA_SLOT_KATEGORISIERUNG` | `0` / `1` | Feste llama-server-Slots für den Prompt-Cache |
 | `AUSGABE_PASSWORTABFRAGE_MUSTER` | Liste | Erkennt Passwortabfragen im Rohtext |
@@ -374,7 +476,7 @@ python eval_retrieval.py --min-score 2.0
 1. **Support-Kontakt:** `KONTAKT_SUPPORT` in `config.py` eintragen.
 2. **Zielsystem:** `ZIELSYSTEM` anpassen, falls nicht Windows 11.
 3. **Schlagwörter:** `SCHLAGWOERTER_ESKALATION` ergänzen (z. B. weitere Malware-Begriffe).
-4. **Wissensbasis:** In `wissen/*.md` die Felder `Geprüft von:` und `Datum:` ausfüllen und die ENTWÜRFE gegen offizielle Quellen prüfen.
+4. **Wissensbasis:** In `wissen/*.md` die Felder `Geprüft von:` und `Datum:` ausfüllen und die ENTWÜRFE gegen offizielle Quellen prüfen. Neue Situationen als `## Lösungsschritte: <Situation>` mit einer Zeile `Stichwörter:` ergänzen (siehe Abschnitt 7) und danach `pytest -q tests/test_szenarien.py` laufen lassen.
 5. **Modell/Server:** `BASE_URL` und `MODELLNAME` an das Team-Setup anpassen; `MOCK_LLM=1` nur für Entwicklung/Vorführung ohne Modell.
 6. **Betrieb auf einem anderen Laptop:** Projektordner ohne `.venv` kopieren, `wheels/` mitnehmen, Python installieren, `start.bat` ausführen.
 
@@ -387,32 +489,34 @@ python eval_retrieval.py --min-score 2.0
 | `app.py` | **gelöscht** | Gradio-Oberfläche wurde vollständig durch FastAPI + HTML/CSS/JS ersetzt. |
 | `server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API, `/api/warmup` und Sicherheits-Headern. |
 | `static/index.html` | **neu** | Semantische HTML-Oberfläche mit Kopfzeile, Chips, Chat, Banner, Einstellungen und Inline-SVG-Icons. |
-| `static/style.css` | **neu** | Designsystem mit CSS-Variablen, Hell-/Dunkelpalette, responsivem Layout und WCAG-AA-Kontrasten. |
+| `static/style.css` | **neu** | Designsystem „Aurora Dark“ mit CSS-Variablen, Verläufen, responsivem Layout und WCAG-AA-Kontrasten. |
 | `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung, Warm-up und Fehlerzustände. |
 | `static/favicon.svg` | **neu** | Lokales SVG-Favicon ohne externe Ressource. |
 | `logik.py` | **geändert** | Asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; stabiler System-Prompt; BM25-Kontext und `baue_nachrichten()`; `warmup()`; Verlaufslimit; Logging. |
 | `llm.py` | **geändert** | Mock erkennt Kategorie/Kontext; `cache_prompt: true`; UTF-8-Dekodierung; Wiederholungsversuche; `pruefe_erverbindung()`. |
 | `config.py` | **geändert** | `MOCK_LLM`, Server-Ports, `STANDARD_MAX_TOKENS=384`, `MAX_VERLAUF_NACHRICHTEN=4`, stabiler System-Prompt, Gradio entfernt. |
-| `tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `results.csv` bleiben gleich. |
-| `test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell, inklusive `/api/warmup` (11 Tests). |
+| `tests/tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `data/results.csv` bleiben gleich. |
+| `tests/test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell, inklusive `/api/warmup` (11 Tests). |
 | `requirements.txt` | **geändert** | Gradio entfernt; `fastapi`, `uvicorn`, `httpx`, `httpx2`, `requests` und `pytest` fest gepinnt (`httpx2` wird von Starlette 1.10 für den TestClient empfohlen). |
 | `start.bat` | **geändert** | Startet jetzt `server.py` auf Port 8000 statt der Gradio-App. |
 | `start_mock.bat` | **neu** | Startet das Backend mit `MOCK_LLM=1` für Vorführung/Entwicklung ohne llama-server. |
 | `wheels/` | **geändert** | Offline-Pakete auf die neue FastAPI-Abhängigkeitskette reduziert; Gradio-Wheels entfernt. |
 | `README.md` | **geändert** | FastAPI-Doku, Wissensoptimierung, Warm-up und neuer BM25-Retrieval-Abschnitt. |
-| `results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
+| `data/results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
 | `wissen/*` | **geändert** | Fünf Anleitungen gekürzt, sicherer strukturiert und für das Retrieval aufbereitet. |
 | `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 2 -t 6 -tb 6 -fa on --spec-type ngram-simple --spec-ngram-simple-size-n 6 --spec-ngram-simple-size-m 24 --cache-reuse 256`. |
 | `retrieval_config.py` | **neu** | Alle Retrieval-Parameter, Synonyme, Stoppwörter, Themenfilter, Logging. |
-| `chunk_markdown.py` | **neu** | Erzeugt `chunks.jsonl`, überspringt Verhaltenshinweise, Hash-Manifest. |
-| `chunks.jsonl` / `chunks_manifest.json` | **neu** | Indexierte Chunks und Datei-Hashes für den Neuaufbau. |
+| `chunk_markdown.py` | **neu** | Erzeugt `data/chunks.jsonl`, überspringt Verhaltenshinweise, Hash-Manifest. |
+| `data/chunks.jsonl` / `data/chunks_manifest.json` | **neu** | Indexierte Chunks und Datei-Hashes für den Neuaufbau. |
 | `retrieval.py` | **neu** | Tokenizer, BM25-Index, Suche, Kontextbau und Logging. |
-| `test_retrieval.py` | **neu** | 15 Pytest-Tests für Tokenizer, Synonyme, BM25, Chunking, Prompt und Logging. |
-| `testfragen.json` | **neu** | 20 Testfragen mit erwarteten Abschnitten. |
-| `eval_retrieval.py` | **neu** | Bewertung Top-3, No-Hit und Eingabewarnung. |
-| `retrieval_eval.csv` | **neu** | Ergebnisse des letzten Retrieval-Testlaufs. |
+| `tests/test_retrieval.py` | **neu** | 15 Pytest-Tests für Tokenizer, Synonyme, BM25, Chunking, Prompt und Logging. |
+| `tests/testfragen.json` | **neu** | 20 Testfragen mit erwarteten Abschnitten. |
+| `tests/szenarien.json` | **neu** | Szenario-Katalog W1–DS8 mit Folgenachrichten und Erwartungen. |
+| `tests/test_szenarien.py` | **neu** | Pytest: Warnung, Regel, Abruf-Modus und Abschnitt je Szenario, Auto-Neubau des Index. |
+| `tests/eval_retrieval.py` | **neu** | Bewertung Top-3, No-Hit und Eingabewarnung. |
+| `data/retrieval_eval.csv` | **neu** | Ergebnisse des letzten Retrieval-Testlaufs. |
 | `.gitignore` | **geändert** | Ignoriert BM25-Cache `bm25_index.pkl` und `retrieval_log.jsonl`. |
-| `tests.csv` | **unverändert** | Testfälle und erwartete Stichwörter bleiben gleich. |
+| `tests/tests.csv` | **unverändert** | Testfälle und erwartete Stichwörter bleiben gleich. |
 
 ---
 
@@ -423,6 +527,11 @@ python eval_retrieval.py --min-score 2.0
 - Der Modellstart dauert einmalig ca. **30 Sekunden** (2-GB-Modell auf CPU).
 - Qwen2.5-3B-Instruct Q4_K_M ist ein kleines Modell. Qwen2.5-7B-Instruct Q4_K_M ist vorbereitet, auf CPU aber deutlich langsamer; vollständige 7B-Messwerte stehen noch aus.
 - Die Wissensdateien sind **ENTWÜRFE** und müssen vom Team gegen offizielle Quellen geprüft werden.
+- **Datenschutz-Filter:**
+  - IP-Adressen werden bewusst nicht blockiert, weil sie für die Fehlersuche nützlich sind.
+  - Passwörter in englischen Sätzen werden nur in typischen Formulierungen („my password is …“) erkannt.
+  - Personen-, Datei- und Pfadnamen (z. B. „Gehaltsabrechnung von …“, `C:\Users\<Name>\…`) erkennt kein fester Filter. Hier greift nur die Prompt-Regel, sie nicht zu wiederholen.
+- **Stichwörter** sind einfache Wortanfänge, keine Bedeutungserkennung. Passt keines, fragt der Assistent bei der ersten Nachricht nach. Neue Formulierungen aus der Praxis sollten in die Zeilen `Stichwörter:` aufgenommen werden.
 - Das Retrieval ist **BM25-basiert**, nicht semantisch: Es versteht Synonyme und einfache Tippfehler, aber keine tiefere Bedeutung. `min_score` muss nach Änderungen an den Wissensdateien neu kalibriert werden.
 - `support_only`-Abschnitte werden standardmäßig ausgeblendet; im Support-Modus kann dies über `retrieval_config.SUPPORT_ONLY_ANZEIGEN` geändert werden.
 - Die Tokens/s-Zahl ist eine Näherung (gezählte Stream-Chunks bzw. Wörter), da der llama-server je nach Version keine exakte Token-Statistik im Stream liefert.

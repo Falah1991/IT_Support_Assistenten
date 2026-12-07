@@ -263,9 +263,46 @@ def _index_speichern(index):
         pass
 
 
+_QUELL_STAND = None
+
+
+def _quell_stand():
+    """Änderungszeit und Größe aller Wissensdateien (sehr schnelle Prüfung)."""
+    stand = []
+    for name in cfg.QUELLEN.values():
+        try:
+            info = (cfg.WISSEN_ORDNER / name).stat()
+            stand.append((name, info.st_mtime_ns, info.st_size))
+        except OSError:
+            stand.append((name, None, None))
+    return tuple(stand)
+
+
+def _wissen_aktualisieren():
+    """
+    Baut chunks.jsonl automatisch neu, sobald eine Wissensdatei geändert wurde.
+    Geprüft wird zuerst nur Änderungszeit/Größe; der genaue Hash-Vergleich
+    (chunk_markdown.muss_neu_gebaut_werden) läuft nur nach einer Änderung.
+    """
+    global _QUELL_STAND
+    stand = _quell_stand()
+    if stand == _QUELL_STAND:
+        return
+    try:
+        if chunk_markdown.muss_neu_gebaut_werden():
+            chunk_markdown.baue_chunks()
+    except OSError:
+        return  # z. B. Datei gerade gesperrt -> beim nächsten Aufruf erneut prüfen
+    _QUELL_STAND = stand
+
+
 def get_index(force: bool = False):
-    """Baut den Index beim ersten Zugriff auf und cached ihn im RAM/Pickle."""
+    """
+    Baut den Index beim ersten Zugriff auf und cached ihn im RAM/Pickle.
+    Änderungen an wissen/*.md werden automatisch übernommen.
+    """
     global _INDEX, _INDEX_SIGNATUR
+    _wissen_aktualisieren()
     signatur = chunks_signatur()
     if not force and _INDEX is not None and _INDEX_SIGNATUR == signatur:
         return _INDEX
@@ -281,36 +318,62 @@ def get_index(force: bool = False):
     return index
 
 
+def _begriff_passt(begriff_token, token):
+    """Position (Ende) des Themenbegriffs im Token oder -1."""
+    if begriff_token == token:
+        return len(token)
+    # Wortanfang ab 4 Buchstaben: "wlan" passt zu "WLAN-Netze"
+    if len(begriff_token) >= 4 and token.startswith(begriff_token):
+        return len(begriff_token)
+    if len(begriff_token) >= 5 and len(token) >= 4:
+        if begriff_token in token:
+            return token.rindex(begriff_token) + len(begriff_token)
+        if token in begriff_token:
+            return len(token)
+    return -1
+
+
 def themenfilter(frage: str):
-    """Liefert die Quelle, wenn die Frage eindeutig ein Thema nennt."""
+    """
+    Liefert die Quelle, wenn die Frage eindeutig ein Thema nennt.
+    Bei zusammengesetzten Wörtern entscheidet wie im Deutschen das letzte
+    Wortglied: "WLAN-Drucker" ist ein Drucker, "WLAN-Kennwort" ein WLAN-Thema.
+    """
     tokens = tokenisiere(frage)
-    treffer = []
+    # Je Token: welches Thema passt, und wie weit hinten im Wort?
+    themen_je_token = []
+    for token in tokens:
+        bestes = {}
+        for quelle, begriffe in cfg.THEMEN_FILTER.items():
+            for begriff in begriffe:
+                begriff_tokens = tokenisiere(begriff)
+                if len(begriff_tokens) != 1:
+                    continue
+                ende = _begriff_passt(begriff_tokens[0], token)
+                if ende >= 0:
+                    bestes[quelle] = max(bestes.get(quelle, -1), ende)
+        if bestes:
+            hinterstes = max(bestes.values())
+            themen_je_token.append({q for q, e in bestes.items() if e == hinterstes})
+        else:
+            themen_je_token.append(set())
+
+    treffer = set()
     for quelle, begriffe in cfg.THEMEN_FILTER.items():
         for begriff in begriffe:
             begriff_tokens = tokenisiere(begriff)
             if not begriff_tokens:
                 continue
-            passt = True
-            for begriff_token in begriff_tokens:
-                gefunden = False
-                for token in tokens:
-                    if begriff_token == token:
-                        gefunden = True
-                        break
-                    if (
-                        len(begriff_token) >= 5
-                        and len(token) >= 4
-                        and (begriff_token in token or token in begriff_token)
-                    ):
-                        gefunden = True
-                        break
-                if not gefunden:
-                    passt = False
-                    break
+            if len(begriff_tokens) == 1:
+                passt = any(quelle in themen for themen in themen_je_token)
+            else:
+                passt = all(
+                    any(_begriff_passt(bt, t) >= 0 for t in tokens) for bt in begriff_tokens
+                )
             if passt:
-                treffer.append(quelle)
+                treffer.add(quelle)
                 break
-    return treffer[0] if len(treffer) == 1 else None
+    return next(iter(treffer)) if len(treffer) == 1 else None
 
 
 def abschnitt_von(chunk):
@@ -335,6 +398,96 @@ def ordne_treffer(treffer):
     )
 
 
+def ist_situation(chunk):
+    """True für Situations-Abschnitte wie 'Lösungsschritte: Papierstau'."""
+    pfad = normalisiere(chunk.get("pfad", ""))
+    return re.search(r">\s*loesungsschritte\s*:", pfad) is not None
+
+
+def _stichwort_form(text):
+    """Vereinheitlicht Text für den Stichwort-Abgleich (klein, Umlaute, nur Wörter)."""
+    return " ".join(re.findall(r"[a-z0-9]+", normalisiere(text)))
+
+
+def stichwort_treffer(text, stichwoerter):
+    """
+    Gewichtete Zahl der Stichwörter im Text. Ein Stichwort passt am
+    Wortanfang ("flugzeug" passt zu "Flugzeug-Symbol", "rauch" nicht zu
+    "brauchst"). Mehrwortige Stichwörter müssen zusammenhängend vorkommen und
+    zählen je Wort (spezifischer: "große ordner" schlägt "voll").
+    """
+    form = _stichwort_form(text)
+    if not form:
+        return 0
+    anzahl = 0
+    for stichwort in stichwoerter or ():
+        sw = _stichwort_form(stichwort)
+        if sw and re.search(r"(?<![a-z0-9])" + re.escape(sw), form):
+            anzahl += len(sw.split())
+    return anzahl
+
+
+def passende_situation(text, quelle):
+    """
+    Liefert den Situations-Abschnitt der Quelle mit den meisten Stichwort-
+    Treffern (bei Gleichstand entscheidet der BM25-Score) oder None.
+    """
+    if not text or not quelle:
+        return None
+    index = get_index()
+    query = erweitere_query(text)
+    kandidaten = []
+    for nummer, chunk in enumerate(index.chunks):
+        if chunk.get("quelle") != quelle or chunk.get("support_only") or not ist_situation(chunk):
+            continue
+        anzahl = stichwort_treffer(text, chunk.get("stichwoerter"))
+        if anzahl:
+            kandidaten.append((anzahl, index.score(query, nummer), nummer))
+    if not kandidaten:
+        return None
+    anzahl, score, nummer = max(kandidaten)
+    treffer = dict(index.chunks[nummer])
+    treffer["score"] = round(score, 3)
+    treffer["stichwort_treffer"] = anzahl
+    return treffer
+
+
+def _kontext_ergebnis(modus, treffer, quelle):
+    treffer = ordne_treffer(treffer)
+    return {"modus": modus, "treffer": treffer, "kontext": baue_kontext(treffer), "filter": quelle}
+
+
+def rueckfrage_kontext(quelle):
+    """Kontext mit den 'Wichtigen Rückfragen' einer Quelle (Modus 'rueckfrage')."""
+    treffer = kern_abschnitte(quelle, ("wichtige rückfragen",))
+    if not treffer:
+        return _kontext_ergebnis("allgemein", kern_abschnitte(quelle), quelle)
+    return _kontext_ergebnis("rueckfrage", treffer, quelle)
+
+
+def waehle_kontext(frage, quelle, vorherige_frage=None):
+    """
+    Wählt bei bekanntem Thema genau den Kontext, den das Modell braucht:
+
+    - 'spezifisch': Ein Situations-Abschnitt passt über seine Stichwörter
+      (aktuelle Nachricht zuerst, sonst die vorherige). Bei der ersten Nachricht
+      nur dieser Abschnitt; bei Folgenachrichten zusätzlich 'Wann eskalieren'.
+    - 'rueckfrage': Kein Stichwort passt und es ist die erste Nachricht ->
+      nur die 'Wichtigen Rückfragen', das Modell fragt nach.
+    - 'allgemein': Folgenachricht ohne Stichwort (z. B. "Hat nicht geholfen")
+      -> allgemeine Lösungsschritte und Eskalationskriterien.
+    """
+    situation = passende_situation(frage, quelle) or passende_situation(vorherige_frage, quelle)
+    if situation:
+        treffer = [situation]
+        if vorherige_frage:
+            treffer += kern_abschnitte(quelle, ("wann eskalieren",))
+        return _kontext_ergebnis("spezifisch", treffer, quelle)
+    if not vorherige_frage:
+        return rueckfrage_kontext(quelle)
+    return _kontext_ergebnis("allgemein", kern_abschnitte(quelle), quelle)
+
+
 def kern_abschnitte(quelle, abschnitte=None):
     """
     Liefert die Chunks der gewünschten Abschnitte einer Quelle (ohne Suche).
@@ -346,6 +499,8 @@ def kern_abschnitte(quelle, abschnitte=None):
     for chunk in get_index().chunks:
         if chunk.get("quelle") != quelle or chunk.get("support_only"):
             continue
+        if ist_situation(chunk):
+            continue  # nur der allgemeine Abschnitt, keine Situations-Abschnitte
         if abschnitt_von(chunk) in abschnitte:
             kopie = dict(chunk)
             kopie["score"] = 0.0

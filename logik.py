@@ -45,22 +45,45 @@ def pruefe_eingabewarnung(nutzereingabe):
 
 def pruefe_eskalationsregeln(nutzereingabe):
     """
-    Schritt 2: Prüft die Nutzernachricht gegen die feste Schlagwortliste
-    aus config.py (vor dem Modellaufruf).
-    Gibt (treffer: bool, schlagwort: str, antwort: str) zurück.
+    Schritt 2: Prüft die Nutzernachricht gegen die festen Regeln aus config.py
+    (vor dem Modellaufruf). Kompatible Kurzform von pruefe_regeln().
+    Gibt (treffer: bool, ausloeser: str, antwort: str) zurück.
+    """
+    regel = pruefe_regeln(nutzereingabe)
+    if regel is None:
+        return False, "", ""
+    return True, regel["ausloeser"], regel["antwort"]
+
+
+def _regel_ergebnis(schluessel, ausloeser):
+    """Baut das Ergebnis einer Regel aus config.REGEL_ANTWORTEN."""
+    antwort, eskalation = config.REGEL_ANTWORTEN.get(
+        schluessel, (config.TEXT_REGEL_ESKALATION, True)
+    )
+    return {
+        "schluessel": schluessel,
+        "ausloeser": ausloeser,
+        "antwort": antwort,
+        "eskalation": eskalation,
+    }
+
+
+def pruefe_regeln(nutzereingabe):
+    """
+    Feste Regeln vor dem Modell: Schlagwörter (am Wortanfang, damit z. B.
+    "brauchst" nicht als "rauch" gilt) und Regex-Muster. Gibt ein Dictionary
+    mit schluessel, ausloeser, antwort und eskalation zurück oder None.
+    Der Auslöser enthält nie Text aus der Nachricht (Datenschutz).
     """
     if not nutzereingabe:
-        return False, "", ""
-
-    text_klein = nutzereingabe.lower()
-    for wort in config.SCHLAGWOERTER_ESKALATION:
-        if wort.lower() in text_klein:
-            return True, wort, config.TEXT_REGEL_ESKALATION
-    for nummer, muster in enumerate(config.EINGABE_ESKALATION_MUSTER, 1):
+        return None
+    for nummer, (schluessel, muster) in enumerate(config.EINGABE_ESKALATION_MUSTER, 1):
         if re.search(muster, nutzereingabe):
-            # Nur die Regelnummer zurückgeben, nie Text aus der Nachricht (Datenschutz)
-            return True, f"Regel-Muster {nummer}", config.TEXT_REGEL_ESKALATION
-    return False, "", ""
+            return _regel_ergebnis(schluessel, f"Regel-Muster {nummer} ({schluessel})")
+    for wort in config.SCHLAGWOERTER_ESKALATION:
+        if re.search(r"(?<!\w)" + re.escape(wort), nutzereingabe, flags=re.IGNORECASE):
+            return _regel_ergebnis(config.SCHLAGWORT_REGEL.get(wort, "allgemein"), wort)
+    return None
 
 
 def kategorisiere_problem(nutzereingabe, seed=None):
@@ -227,12 +250,14 @@ def letzte_nutzernachricht(verlauf):
     return None
 
 
-def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
+def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis, modus=None):
     """
     Baut die Chat-Nachrichten für llama-server:
     1. stabiler System-Prompt (immer identisch),
     2. letzte Verlaufsnachrichten,
     3. Kontext + Frage als letzte Nutzernachricht.
+    modus kommt aus retrieval.waehle_kontext ('spezifisch', 'rueckfrage',
+    'allgemein'); bei 'rueckfrage' soll das Modell zuerst nachfragen.
     """
     nachrichten = [{"role": "system", "content": stabiler_system_prompt()}]
 
@@ -253,6 +278,12 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
             "Hinweis: Die Angaben sind noch unvollständig oder mehrdeutig. "
             "Stellen Sie zuerst maximal 2 kurze Rückfragen und geben Sie noch keine Schrittliste."
         )
+    elif modus == "rueckfrage" and kontext:
+        teile.append(
+            "Hinweis: Die Schilderung ist noch zu allgemein für eine passende Anleitung. "
+            "Gehen Sie in einem Satz auf das Problem ein und stellen Sie dann höchstens 2 kurze "
+            "Rückfragen aus „Mögliche Rückfragen“. Geben Sie noch keine Schrittliste und setzen Sie keinen Marker."
+        )
 
     if wissensbasis:
         if kontext:
@@ -265,10 +296,11 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
                 "Problembereich noch unklar ist. Stellen Sie höchstens 2 kurze Rückfragen: "
                 "um welchen Bereich es geht (WLAN, Drucker, Softwarestart oder "
                 "Speicherplatz) und was genau passiert bzw. welche Fehlermeldung erscheint. "
-                "Geben Sie noch keine Schrittliste. Hat die Frage offensichtlich nichts mit "
-                "diesen vier Bereichen zu tun, sagen Sie freundlich, dass Sie dafür nicht "
-                "zuständig sind, verweisen Sie an den IT-Support und setzen Sie "
-                + config.ESKALATIONS_MARKER + " ans Ende."
+                "Geben Sie noch keine Schrittliste. Hat die Nachricht keinen IT-Bezug "
+                "(z. B. Texte oder Bewerbungen schreiben), lehnen Sie freundlich ab, nennen "
+                "Sie die vier Bereiche, bei denen Sie helfen, und setzen Sie keinen Marker. "
+                "Ist es ein anderes IT-Problem außerhalb dieser Bereiche, verweisen Sie an den "
+                "IT-Support und setzen Sie " + config.ESKALATIONS_MARKER + " ans Ende."
             )
         else:
             teile.append(
@@ -485,18 +517,21 @@ async def beantworte(
         )
         return
 
-    # --- SCHRITT 2: Regelprüfung vor dem Modell (Schlagwortliste) ---
-    regel_treffer, schlagwort, regel_text = pruefe_eskalationsregeln(nachricht)
-    if regel_treffer:
+    # --- SCHRITT 2: Regelprüfung vor dem Modell (Schlagwörter und Muster) ---
+    # Gefahren und verbotene Eingriffe bekommen sofort eine feste, passende
+    # Antwort (0 s, immer gleich, ohne Modell).
+    regel = pruefe_regeln(nachricht)
+    if regel is not None:
         kategorie_erkannt = kategorie if _ist_konkrete_kategorie(kategorie) else "unklar"
-        schreibe_protokoll(f"Regel-Eskalation ausgelöst durch Schlagwort: {schlagwort}")
+        schreibe_protokoll(f"Regel ausgelöst: {regel['ausloeser']}")
+        regel_text = regel["antwort"]
         yield {"typ": "meta", "kategorie": kategorie_erkannt, "warnung": None}
         yield {"typ": "token", "text": regel_text}
         yield _ende_ereignis(
             antwort_roh=regel_text,
             antwort_final=regel_text,
-            eskalation=True,
-            eskalation_durch="regel",
+            eskalation=regel["eskalation"],
+            eskalation_durch="regel" if regel["eskalation"] else None,
             filter_treffer=[],
             metriken={},
             modellname=_sichere_modellbezeichnung(),
@@ -525,21 +560,26 @@ async def beantworte(
     # --- SCHRITT 4: Wissensabruf und Prompt-Aufbau ---
     # Die Suche ist auf das Thema begrenzt und berücksichtigt die vorherige
     # Nutzernachricht, damit Folgenachrichten den Gesprächsbezug behalten.
-    retrieval_info = {"treffer": [], "kontext": "", "filter": None}
+    # Pro Anfrage geht nur der passende Abschnitt an das Modell (weniger
+    # Prompt-Tokens = schnellere Antwort, weniger Ablenkung):
+    # - Situation erkannt (Stichwörter)  -> genau dieser Abschnitt
+    # - erste, noch allgemeine Nachricht -> nur die Rückfragen
+    # - Folgenachricht ohne Stichwort    -> allgemeine Schritte + Eskalation
+    retrieval_info = {"treffer": [], "kontext": "", "filter": None, "modus": None}
     suchdauer = 0.0
     if wissensbasis:
         such_start = time.perf_counter()
-        retrieval_info = retrieval.suche_mit_kontext(
-            nachricht,
-            quelle=such_quelle,
-            zusatz_frage=letzte_nutzernachricht(verlauf),
-        )
-        # Ohne erkennbares Thema würde ein Kontext aus gemischten Themen das
-        # Modell nur verwirren -> stattdessen Rückfragen stellen lassen.
-        if kategorie_erkannt == "unklar" and not retrieval_info.get("filter"):
-            retrieval_info = {"treffer": [], "kontext": "", "filter": None}
-        elif kategorie_erkannt != "unklar":
-            retrieval_info = kuerze_kontext_fuer_kategorie(retrieval_info)
+        if kategorie_erkannt == "unklar":
+            # Ohne erkennbares Thema würde ein Kontext aus gemischten Themen das
+            # Modell nur verwirren -> Rückfragen; mit Themenhinweis die passenden.
+            if such_quelle:
+                retrieval_info = retrieval.rueckfrage_kontext(such_quelle)
+        elif such_quelle:
+            retrieval_info = retrieval.waehle_kontext(
+                nachricht,
+                such_quelle,
+                vorherige_frage=letzte_nutzernachricht(verlauf),
+            )
         suchdauer = time.perf_counter() - such_start
 
     kontext = retrieval_info.get("kontext", "")
@@ -550,6 +590,7 @@ async def beantworte(
         kategorie=kategorie_erkannt,
         kontext=kontext,
         wissensbasis=wissensbasis,
+        modus=retrieval_info.get("modus"),
     )
 
     rohtext_teile = []

@@ -9,6 +9,7 @@ from pathlib import Path
 
 BASIS_ORDNER = Path(__file__).resolve().parent
 WISSEN_ORDNER = BASIS_ORDNER / "wissen"
+DATA_ORDNER = BASIS_ORDNER / "data"
 
 # Dateien, die indexiert werden. eskalation.md bleibt bewusst draußen:
 # Die globalen Eskalationsregeln stehen im System-Prompt.
@@ -19,10 +20,10 @@ QUELLEN = {
     "speicherplatz": "speicherplatz.md",
 }
 
-CHUNKS_DATEI = BASIS_ORDNER / "chunks.jsonl"
-MANIFEST_DATEI = BASIS_ORDNER / "chunks_manifest.json"
-INDEX_CACHE_DATEI = BASIS_ORDNER / "bm25_index.pkl"
-LOG_DATEI = BASIS_ORDNER / "retrieval_log.jsonl"
+CHUNKS_DATEI = DATA_ORDNER / "chunks.jsonl"
+MANIFEST_DATEI = DATA_ORDNER / "chunks_manifest.json"
+INDEX_CACHE_DATEI = DATA_ORDNER / "bm25_index.pkl"
+LOG_DATEI = DATA_ORDNER / "retrieval_log.jsonl"
 
 # Chunking
 MAX_CHARS = 900
@@ -51,7 +52,7 @@ MIN_SCORE = 2.0
 # (z. B. Druckerschritte bei "Mein PC ist langsam").
 MIN_SCORE_OHNE_FILTER = 5.0
 MAX_CONTEXT_TOKENS = 1500
-MAX_CONTEXT_CHARS = 6000
+MAX_CONTEXT_CHARS = 2500
 HISTORIE_NACHRICHTEN = 4
 SUPPORT_ONLY_ANZEIGEN = False
 

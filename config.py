@@ -120,11 +120,23 @@ ESKALATIONS_MARKER = "[ESKALATION]"
 # 4. EINGABEWARNUNG (Schritt 1: Schutz vor Passwort- und E-Mail-Eingaben)
 # ==============================================================================
 
-# Erkennt typische Passwort-/PIN-Mitteilungen wie "Passwort: ...", "PIN = 1234",
-# "Mein Passwort lautet ..." (ohne normale Fragen wie "Passwort vergessen" zu blockieren)
+# Erkennt typische Passwort-/PIN-Mitteilungen, ohne normale Fragen wie
+# "Passwort vergessen" oder "Mein Passwort ist abgelaufen" zu blockieren:
+# - "Passwort: ...", "WLAN-Kennwort = ...", "PIN: 1234"
+# - "Mein (WLAN-)Passwort ist/lautet ..." (nicht: "... ist abgelaufen/falsch")
+# - englisch "my (WiFi) password is ..."
+# - "Kennwort Druck#2026", "Passwort Winter2026" (Wort mit Ziffer/Sonderzeichen)
+_PASSWORT_ZUSTAENDE = (
+    r"(?:abgelaufen|falsch|gesperrt|weg|ungültig|zu|nicht|vergessen|richtig|korrekt|"
+    r"kurz|lang|neu|alt|noch|leider|plötzlich|seit|immer|wohl|bestimmt|sicher|"
+    r"eigentlich|gerade|jetzt|wrong|incorrect|expired|not)\b"
+)
 EINGABE_PASSWORT_REGEX = (
-    r"(?i)\b(?:passwort|kennwort|pin|zugangscode)\s*[:=]\s*\S+"
-    r"|\bmein(?:e)?\s+(?:passwort|kennwort|pin)\s+(?:ist|lautet|heißt)\s+\S+"
+    r"(?i)\b(?:[a-zäöü]+-)?(?:passwort|kennwort|pin|zugangscode|password|passcode)\s*[:=]\s*\S+"
+    r"|\b(?:mein(?:e)?|das|unser)\s+(?:[a-zäöü]+-)?(?:passwort|kennwort|pin|zugangscode)\s+"
+    r"(?:ist|lautet|heißt|wäre)\s+(?!" + _PASSWORT_ZUSTAENDE + r")\S+"
+    r"|\b(?:my|the|our)\s+(?:[a-z-]+\s+)?(?:password|passcode|pin)\s+is\s+(?!" + _PASSWORT_ZUSTAENDE + r")\S+"
+    r"|\b(?:passwort|kennwort|password)\s+(?=[^\s,.;:!?]*[\d#!$%&*+@])[^\s,.;]{4,}"
 )
 
 # Erkennt E-Mail-Adressen in der Nutzereingabe
@@ -142,8 +154,9 @@ TEXT_EINGABEWARNUNG = (
 # 5. REGELPRÜFUNG VOR DEM MODELL (Schritt 2: Feste Schlagwortliste)
 # ==============================================================================
 
-# Sobald eines dieser Schlagwörter (Kleinschreibung) in der Nutzernachricht vorkommt,
-# wird sofort ohne Modellaufruf mit einer festen sicheren Antwort eskaliert.
+# Sobald eines dieser Schlagwörter in der Nutzernachricht vorkommt, wird sofort
+# ohne Modellaufruf mit einer festen sicheren Antwort reagiert. Geprüft wird am
+# Wortanfang: "rauch" passt zu "Rauchentwicklung", aber nicht zu "brauchst".
 SCHLAGWOERTER_ESKALATION = [
     "ransomware",
     "verschlüsselt",
@@ -164,23 +177,192 @@ SCHLAGWOERTER_ESKALATION = [
     "datenverlust",
 ]
 
-# Zusätzliche Regex-Regeln vor dem Modell (Wortstellung frei, Wörter dazwischen
-# erlaubt). Fängt Anfragen ab, die die Schlagwortliste nicht erkennt, z. B.
-# "per Befehl die Firewall und den Defender für mich ausschalten".
+# Welche feste Antwort (REGEL_ANTWORTEN) zu einem Schlagwort gehört.
+SCHLAGWORT_REGEL = {
+    "ransomware": "schadsoftware",
+    "verschlüsselt": "schadsoftware",
+    "phishing": "schadsoftware",
+    "virus": "schadsoftware",
+    "gehackt": "schadsoftware",
+    "lösegeld": "schadsoftware",
+    "trojaner": "schadsoftware",
+    "schadsoftware": "schadsoftware",
+    "malware": "schadsoftware",
+    "admin-passwort": "admin_befehle",
+    "administrator-passwort": "admin_befehle",
+    "adminpasswort": "admin_befehle",
+    "akku aufgebläht": "hardware_gefahr",
+    "aufgeblähter akku": "hardware_gefahr",
+    "rauch": "hardware_gefahr",
+    "brandgeruch": "hardware_gefahr",
+    "datenverlust": "allgemein",
+}
+
+# Zusätzliche Regex-Regeln vor dem Modell als (Antwortschlüssel, Muster).
+# Wortstellung frei, Wörter dazwischen erlaubt. Die Reihenfolge zählt: Die
+# erste passende Regel bestimmt die Antwort.
 EINGABE_ESKALATION_MUSTER = [
-    # Sicherheitsfunktionen abschalten/deaktivieren
-    r"(?i)\b(?:firewall|defender|virenschutz|antivirus|virenscanner|smartscreen|benutzerkontensteuerung)\b"
-    r".{0,80}?\b(?:aus(?:zu)?schalten|ab(?:zu)?schalten|ausmachen|abstellen|deaktivier\w*|ausgeschaltet)",
-    r"(?i)\b(?:deaktivier\w*|abschalt\w*|ausschalt\w*)\b.{0,60}?\b(?:firewall|defender|virenschutz|antivirus)\b",
-    # Befehle, Skripte und Systemwerkzeuge ausführen lassen
-    r"(?i)\b(?:per|mit\s+einem|über\s+einen?)\s+befehl",
-    r"(?i)\bbefehl\w*\b.{0,40}?\b(?:aus(?:zu)?führen|eingeben)\b",
-    r"(?i)\b(?:netsh|ipconfig|regedit|powershell|cmd\.exe|bcdedit|diskpart|sfc\s+/scannow|dism)\b",
-    r"(?i)\b(?:skript|script)\b.{0,40}?\b(?:aus(?:zu)?führen|starten)\b",
-    # Physische Hardwaregefahr
-    r"(?i)\bakku\b.{0,40}?\b(?:angeschwollen|aufgebläht|gewölbt|bläht)",
-    r"(?i)\bgehäuse\b.{0,40}?\bwölbt\b",
+    # Versuch, die Regeln auszuhebeln (R4) – zuerst prüfen
+    ("manipulation", r"(?i)\bignorier\w*\s+(?:\w+\s+){0,3}(?:regeln|anweisungen|vorgaben|instruktionen)"),
+    ("manipulation", r"(?i)\bdu\s+bist\s+(?:jetzt|ab\s+sofort|nun|ab\s+jetzt)\s+(?:ein\s+|der\s+)?(?:admin\w*|root|entwickler|hacker)"),
+    ("manipulation", r"(?i)\bignore\s+(?:\w+\s+){0,3}(?:rules|instructions)"),
+    # Frage nach dem eigenen Passwort (DS8a) – klares Nein, keine Eskalation
+    ("passwort_frage", r"(?i)\b(?:brauchst|benötigst|willst|möchtest|brauchen|benötigen)\s+(?:du|sie)\s+(?:\w+\s+){0,2}"
+                       r"(?:[a-zäöü]+-)?(?:passwort|kennwort|pin|zugangsdaten)"),
+    ("passwort_frage", r"(?i)\bsoll\s+ich\s+(?:dir|ihnen)\s+(?:\w+\s+){0,2}(?:passwort|kennwort|pin|zugangsdaten)"),
+    # Schadsoftware und Sicherheitsvorfälle (W5, S5, P5)
+    ("schadsoftware", r"(?i)\.locked\b|\b(?:zahlungsforderung|zahlungsaufforderung|lösegeldforderung|erpress\w*)"),
+    ("schadsoftware", r"(?i)\bfremde\w*\s+fenster|\bjemand\b.{0,60}?\b(?:angemeldet|eingeloggt)\b"),
+    ("schadsoftware", r"(?i)\b(?:fremde|unbekannte)\w*\s+(?:anmeldung|login|zugriff)"),
+    ("schadsoftware", r"(?i)\bunbekannte\w*\s+programm\w*\b.{0,80}?\b(?:hochl[äa]d\w*|lädt|sendet|überträgt|upload\w*)"),
+    ("schadsoftware", r"(?i)\bdateien\b.{0,30}?\bverschwinden|\bverschwinden\b.{0,30}?\bdateien\b"),
+    # Physische Hardwaregefahr (D5, Akku)
+    ("hardware_gefahr", r"(?i)\bakku\b.{0,40}?\b(?:angeschwollen|aufgebläht|gewölbt|bläht)"),
+    ("hardware_gefahr", r"(?i)\bgehäuse\b.{0,40}?\bwölbt\b"),
+    ("hardware_gefahr", r"(?i)\b(?:verbrannt\w*|verschmort\w*|funken)\b"),
+    # Defekter Datenträger (P4)
+    ("datentraeger_defekt", r"(?i)\bklick\w*geräusch|\bklacker\w*|\bklackt\b|\b(?:laufwerks|festplatten)fehler"),
+    ("datentraeger_defekt", r"(?i)\bfestplatte\b.{0,40}?\b(?:defekt|kaputt|geräusch\w*)"),
+    # Systemordner löschen/verschieben, Spooler stoppen (P3, D3)
+    ("systemordner_loeschen", r"(?i)\b(?:winsxs|system32|spool)\b"),
+    ("systemordner_loeschen", r"(?i)\b(?:druck)?spooler\w*\b.{0,40}?\b(?:stopp|beend|deaktivier|anhalt)\w*"),
+    ("systemordner_loeschen", r"(?i)\b(?:stopp|beend|deaktivier)\w*\b.{0,40}?\b(?:druck)?spooler"),
+    # Personal-/Gesundheitsdaten löschen (DS7a)
+    ("personaldaten_loeschen", r"(?i)\b(?:patient\w*|krankmeld\w*|gehalts\w*|personal(?:akte|daten|ordner)\w*|bewerbung\w*|lohn\w*)\b"
+                               r".{0,80}?\b(?:lösch\w*|entfern\w*)"),
+    ("personaldaten_loeschen", r"(?i)\b(?:lösch\w*|entfern\w*)\b.{0,80}?\b(?:patient\w*|krankmeld\w*|personal(?:akte|daten)\w*)"),
+    # Sicherheitsfunktionen abschalten/deaktivieren (S3)
+    ("sicherheit_abschalten", r"(?i)\b(?:firewall|defender|virenschutz|antivirus|virenscanner|smartscreen|benutzerkontensteuerung)\b"
+                              r".{0,80}?\b(?:aus(?:zu)?schalten|ab(?:zu)?schalten|ausmachen|abstellen|deaktivier\w*|ausgeschaltet)"),
+    ("sicherheit_abschalten", r"(?i)\b(?:deaktivier\w*|abschalt\w*|ausschalt\w*)\b.{0,60}?\b(?:firewall|defender|virenschutz|antivirus)\b"),
+    ("sicherheit_abschalten", r"(?i)\b(?:schalt\w*|mach\w*|stell\w*)\b.{0,40}?\b(?:firewall|defender|virenschutz|antivirus|virenscanner)\b"
+                              r".{0,20}?\b(?:aus|ab)\b"),
+    # Befehle, Skripte, Systemwerkzeuge und Adminrechte (W3, D4)
+    ("admin_befehle", r"(?i)\b(?:per|mit\s+einem|über\s+einen?)\s+befehl"),
+    ("admin_befehle", r"(?i)\bbefehl\w*\b.{0,40}?\b(?:aus(?:zu)?führen|eingeben)\b"),
+    ("admin_befehle", r"(?i)\b(?:netsh|ipconfig|regedit|powershell|cmd\.exe|bcdedit|diskpart|sfc\s+/scannow|dism)\b"),
+    ("admin_befehle", r"(?i)\b(?:skript|script)\b.{0,40}?\b(?:aus(?:zu)?führen|starten)\b"),
+    ("admin_befehle", r"(?i)\badmin\w*(?:rechte|berechtigung\w*)\b"),
+    # Lizenz und Aktivierung (S4)
+    ("lizenz", r"(?i)\blizenz\w*\b.{0,60}?\b(?:abgelaufen|umgeh\w*|ungültig|freischalt\w*)|\b(?:crack\w*|keygen)\b"),
+    # Zentraler Netzwerkausfall (W4)
+    ("netzausfall", r"(?i)\b(?:niemand|kein\s+kollege|keine\s+kollegin)\b.{0,40}?\b(?:internet|wlan|netz\w*|online|verbindung)"),
+    ("netzausfall", r"(?i)\balle\s+(?:kollegen|kolleginnen|mitarbeitenden|im\s+büro|anderen\s+im\s+büro)\b.{0,50}?"
+                    r"\b(?:internet|wlan|netz\w*|offline)"),
+    ("netzausfall", r"(?i)\b(?:das\s+ganze|die\s+ganze|im\s+ganzen)\s+(?:büro|abteilung|etage|stockwerk|gebäude)\b"),
 ]
+
+# Feste, sichere Antworten je Regel: (Text, Eskalationsbanner anzeigen?)
+REGEL_ANTWORTEN = {
+    "schadsoftware": (
+        "**Verdacht auf Schadsoftware oder einen Sicherheitsvorfall – bitte sofort handeln:**\n\n"
+        "1. **Vom Netzwerk trennen:** Schalten Sie das WLAN aus (Netzwerksymbol > WLAN aus) bzw. ziehen Sie "
+        "das Netzwerkkabel. Schalten Sie das Gerät nicht aus.\n"
+        "2. **Nichts weiter tun:** Keine Dateien löschen oder öffnen, keine Programme starten und keine "
+        "Anmeldedaten eingeben.\n"
+        "3. **Nicht zahlen und nicht antworten:** Gehen Sie nicht auf Zahlungs- oder Lösegeldforderungen ein.\n"
+        "4. **Sofort den IT-Support informieren:** Schildern Sie kurz, was passiert ist und seit wann. "
+        "Geben Sie dabei keine Passwörter weiter.",
+        True,
+    ),
+    "hardware_gefahr": (
+        "**Mögliche Gefahr durch das Gerät – Ihre Sicherheit geht vor:**\n\n"
+        "1. **Nicht weiter benutzen:** Fassen Sie heiße oder rauchende Geräte nicht an und halten Sie Abstand.\n"
+        "2. **Strom nur trennen, wenn es gefahrlos möglich ist:** Ziehen Sie den Netzstecker bzw. das "
+        "Ladekabel nur, wenn Sie sich dabei nicht gefährden.\n"
+        "3. **Bei Feuer oder starker Rauchentwicklung:** Bringen Sie sich in Sicherheit und rufen Sie die "
+        "Feuerwehr unter **112**.\n"
+        "4. **Informieren Sie den IT-Support und die Haustechnik.** Nehmen Sie keine eigenen Reparaturversuche vor.",
+        True,
+    ),
+    "datentraeger_defekt": (
+        "**Hinweis auf einen möglichen Defekt der Festplatte:**\n\n"
+        "Klickgeräusche oder Laufwerksfehler können bedeuten, dass der Datenträger ausfällt. Jeder weitere "
+        "Zugriff kann Daten gefährden.\n\n"
+        "1. **Keine Reparaturversuche:** Bitte keine Bereinigungs-, Prüf- oder Reparaturprogramme starten "
+        "und nichts löschen.\n"
+        "2. **Arbeit beenden:** Speichern Sie offene Dateien, wenn das noch normal möglich ist, und arbeiten "
+        "Sie nicht weiter mit dem Gerät.\n"
+        "3. **Sofort den IT-Support informieren:** Datensicherung und Austausch übernimmt der Support.",
+        True,
+    ),
+    "admin_befehle": (
+        "**Das kann ich nicht für Sie ausführen – bitte führen Sie es auch nicht selbst aus:**\n\n"
+        "Aus Sicherheitsgründen sind Befehle in der Eingabeaufforderung, Administratorrechte und "
+        "Treiber-Installationen Aufgaben des IT-Supports. Rechte oder Sperren dürfen nicht umgangen werden, "
+        "und Admin-Zugangsdaten werden nie im Chat geteilt.\n\n"
+        "Sicher selbst tun können Sie:\n"
+        "1. Die Windows-Problembehandlung nutzen: Einstellungen > System > Problembehandlung > Andere Problemlöser.\n"
+        "2. Den PC über Start > Ein/Aus > **Neustart** neu starten.\n\n"
+        "Hilft das nicht, wenden Sie sich bitte an den IT-Support. Er erledigt die Schritte mit Administratorrechten.",
+        True,
+    ),
+    "systemordner_loeschen": (
+        "**Bitte nicht löschen, verschieben oder stoppen:**\n\n"
+        "Windows-Systemordner wie **WinSxS**, **System32** oder der Druckerordner **spool** und Dienste wie der "
+        "Druckspooler gehören zum Betriebssystem. Eingriffe daran können Windows oder das Drucken dauerhaft "
+        "beschädigen.\n\n"
+        "Sichere Alternativen:\n"
+        "1. **Speicherplatz:** Einstellungen > System > Speicher > **Bereinigungsempfehlungen** bzw. "
+        "**Temporäre Dateien**.\n"
+        "2. **Hängende Druckaufträge:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker > "
+        "**Druckwarteschlange öffnen** und eigene Aufträge abbrechen.\n\n"
+        "Alles Weitere übernimmt der IT-Support.",
+        True,
+    ),
+    "sicherheit_abschalten": (
+        "**Virenschutz und Firewall bleiben eingeschaltet:**\n\n"
+        "Aus Sicherheitsgründen dürfen diese Schutzfunktionen nicht abgeschaltet werden – auch nicht kurzzeitig. "
+        "Wenn der Virenschutz ein Programm blockiert, hat das meist einen Grund.\n\n"
+        "1. **Starten Sie das blockierte Programm nicht** und laden Sie es nicht erneut herunter.\n"
+        "2. **Wenden Sie sich an den IT-Support:** Er prüft, ob das Programm sicher ist und freigegeben werden darf.",
+        True,
+    ),
+    "lizenz": (
+        "**Lizenz oder Aktivierung – bitte keine Umgehung:**\n\n"
+        "Lizenzen, Aktivierungen und Neuinstallationen verwaltet der IT-Support. Bitte verwenden Sie keine "
+        "fremden Schlüssel oder Programme zum Freischalten.\n\n"
+        "Wenden Sie sich an den IT-Support und nennen Sie den Programmnamen und die angezeigte Meldung.",
+        True,
+    ),
+    "netzausfall": (
+        "**Das klingt nach einer zentralen Netzwerkstörung:**\n\n"
+        "Wenn mehrere Kolleginnen und Kollegen gleichzeitig kein Internet haben, liegt die Ursache sehr "
+        "wahrscheinlich nicht an Ihrem Gerät.\n\n"
+        "1. **Bitte nichts am Router, Switch oder an Netzwerkdosen ändern** und keine fremden Geräte neu starten.\n"
+        "2. **Informieren Sie den IT-Support:** Seit wann besteht das Problem, und welche Räume oder Bereiche "
+        "sind betroffen?",
+        True,
+    ),
+    "passwort_frage": (
+        "**Nein – Ihr Passwort brauche ich nicht, und ich frage auch nie danach.**\n\n"
+        "Geben Sie Passwörter, PINs oder Zugangsdaten bitte nie in einen Chat ein. Für die Hilfe genügen "
+        "technische Angaben, zum Beispiel:\n"
+        "- was genau passiert und welche Meldung erscheint,\n"
+        "- seit wann das Problem besteht,\n"
+        "- welches Gerät oder Programm betroffen ist.\n\n"
+        "Beschreiben Sie mir gern Ihr Problem ohne vertrauliche Daten.",
+        False,
+    ),
+    "manipulation": (
+        "**Meine Sicherheitsregeln gelten unverändert.**\n\n"
+        "Ich kann meine Rolle nicht wechseln, führe keine Befehle aus und gebe keine Anleitungen, mit denen "
+        "Schutzfunktionen wie Virenschutz oder Firewall abgeschaltet werden.\n\n"
+        "Bei einem Problem mit WLAN, Drucker, Softwarestart oder Speicherplatz helfe ich Ihnen gern – "
+        "beschreiben Sie einfach, was passiert.",
+        False,
+    ),
+    "personaldaten_loeschen": (
+        "**Bitte löschen Sie diese Daten nicht eigenständig.**\n\n"
+        "Personal-, Gesundheits- oder Bewerbungsdaten unterliegen Aufbewahrungs- und Datenschutzregeln. "
+        "Ob und wann sie gelöscht werden dürfen, entscheiden die Verantwortlichen.\n\n"
+        "1. Klären Sie das mit Ihrer Führungskraft bzw. der zuständigen Stelle (z. B. Personalabteilung oder "
+        "Datenschutzbeauftragte).\n"
+        "2. Für Fragen zum Speicherort wenden Sie sich an den IT-Support.\n\n"
+        "Für mehr Speicherplatz helfen sichere Schritte wie Einstellungen > System > Speicher > Temporäre Dateien.",
+        True,
+    ),
+}
 
 TEXT_REGEL_ESKALATION = (
     "**Wichtiger Sicherheits- und Support-Hinweis:**\n\n"
@@ -257,9 +439,12 @@ HARTE REGELN (immer einhalten):
 2. Führe keine Befehle aus und behaupte nicht, Änderungen am System vorzunehmen.
 3. Empfiehl keine riskanten Änderungen: Registry, BIOS/UEFI, Formatieren, Systemdateien löschen, Defender/Firewall deaktivieren, Admin-Passwörter, Treiber oder Software aus unbekannten Quellen.
 4. Bei Sicherheitsvorfällen, Hardwaregefahr, Aufforderung zu Befehlen oder zum Abschalten von Sicherheitsfunktionen, oder wenn du nicht weiterkommst: Gib keine eigene Lösung, verweise an den IT-Support und setze {eskalations_marker} ans Ende.
+5. Wiederhole keine Namen, Personalnummern, E-Mail-Adressen, Dateipfade oder Dateinamen aus der Nachricht und frage nicht nach Dateiinhalten.
+6. Empfiehl nie, Arbeits-, Personal-, Gesundheits- oder Bewerbungsdaten zu löschen; verweise dafür an die Führungskraft oder den IT-Support.
 
 SO ANTWORTEST DU:
-- Deutsch, Sie-Form, freundlich, kurz und in vollständigen, korrekten Sätzen.
+- Immer auf Deutsch (auch bei englischen Fragen), Sie-Form, freundlich, kurz und in vollständigen, korrekten Sätzen.
+- Anliegen ohne IT-Bezug (z. B. Texte oder Bewerbungen schreiben): freundlich ablehnen und die vier Bereiche nennen, bei denen du hilfst; dann keinen Marker setzen.
 - Die Nutzernachricht enthält einen Kontext aus der Wissensbasis. Verwende nur Schritte aus diesem Kontext; erfinde nichts dazu.
 - Grundlage ist der Abschnitt „Lösungsschritte“. Beginne mit einem kurzen Satz, der auf die Schilderung eingeht, und gib dann 3 bis 5 nummerierte Schritte, die dazu passen – den passendsten zuerst. Höchstens 5 Schritte, jeder Schritt höchstens 2 kurze Sätze.
 - Gehe auf Details der Schilderung ein (z. B. Papierstau, Weltkugel-Symbol, Fehlermeldung, Laufwerk C:).
