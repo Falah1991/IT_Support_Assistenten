@@ -37,7 +37,7 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 | 1. Eingabewarnung (Passwort/E-Mail -> nicht speichern)       |
 | 2. Schlagwort-Eskalation vor dem Modell                      |
 | 3. Kategorisierung (Temperatur 0)                            |
-| 4. System-Prompt (Regeln + optional wissen/*.md)             |
+| 4. Wissensabruf (BM25) + System-Prompt                       |
 | 5. Antwort des Modells                                       |
 | 6. Ausgabefilter (Passwortabfrage / verbotene Aktionen)      |
 | 7. [ESKALATION]-Marker entfernen und Banner auslösen         |
@@ -133,7 +133,7 @@ Beispiel:
 
 ### `POST /api/warmup`
 
-Verarbeitet den System-Prompt einer Kategorie einmal vor, damit der Prompt-Cache gefüllt ist. Es wird kein Chat gespeichert.
+Verarbeitet den **stabilen System-Prompt** einmal vor, damit der Prompt-Cache gefüllt ist. Die Kategorie wird aus Kompatibilität akzeptiert, ist für den Warm-up aber nicht mehr entscheidend. Es wird kein Chat gespeichert.
 
 ```json
 {"kategorie": "wlan", "wissensbasis": true}
@@ -254,39 +254,82 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ### Mock und Wissensbasis
 
-- Mit `MOCK_LLM=1` liest `llm.py` die im System-Prompt eingebettete Wissensdatei aus und gibt deren Abschnitt `## Lösungsschritte` (maximal 5 Schritte) als Mock-Antwort zurück.
-- Dadurch spiegelt der Mock die fertigen `wissen/*.md` wider, ohne dass ein llama-server läuft.
+- Mit `MOCK_LLM=1` liefert `llm.py` feste Beispielantworten. Er erkennt Kategorie und Wissenskontext aus der Nutzernachricht; bei vorhandenem Retrieval-Kontext nutzt er die vollständigen Beispielschritte.
+- Dadurch spiegelt der Mock die Wissensschritte wider, ohne dass ein llama-server läuft.
 - Ist die Wissensbasis in der Oberfläche ausgeschaltet, nutzt der Mock weiterhin die kurzen generischen Beispielantworten.
 - Der Mock ist eine Vorlage, kein echtes Sprachmodell: Rückfragen und Eskalationen entstehen weiterhin aus den Regeln in `logik.py`, nicht aus eigenem Schlussfolgern.
 
 ### Optimierte Wissensbasis
 
 - Die fünf Dateien sind auf **178–306 Wörter** gekürzt (vorher 252–520) und enthalten nur noch die relevanten Abschnitte.
-- `logik.wissensauszug_fuer_prompt()` übernimmt in den Prompt nur `Lösungsschritte` und `Wann eskalieren`. ENTWURF-Kopf, Quellenangabe, typische Ursachen, Rückfragen, Hintergrundwissen und Sicherheitsgrenzen bleiben in der Datei für die Dokumentation, werden aber nicht mitgeschickt. Die harten Regeln stehen im System-Prompt.
+- Der frühere Prompt-Auszug wurde durch den **BM25-Wissensabruf** ersetzt: In den Prompt gehen nur die besten Treffer (maximal ca. 1500 Tokens), nicht mehr die komplette Wissensdatei.
 - Riskante Schritte wurden aus den Lösungsschritten entfernt und in die Eskalation verschoben: „App zurücksetzen“, „Apps deinstallieren“, „Drucker entfernen“, Router-/Treiber-/Netzwerk-Reset.
-- Der Verlauf wird auf die letzten **8 Nachrichten** begrenzt (`MAX_VERLAUF_NACHRICHTEN`), damit der System-Prompt nicht aus dem Kontext fällt.
-- `llm.py` sendet `cache_prompt: true`; zusammen mit `-np 1` wird der lange System-Prompt bei Folgeanfragen wiederverwendet.
+- Der Verlauf wird auf die letzten **4 Nachrichten** begrenzt (`retrieval_config.HISTORIE_NACHRICHTEN`), damit der stabile System-Prompt nicht aus dem Kontext fällt.
+- `llm.py` sendet `cache_prompt: true`; zusammen mit `-np 1` wird der stabile System-Prompt bei Folgeanfragen wiederverwendet.
 - Die Stream-Zeilen werden explizit als UTF-8 dekodiert. Dadurch werden Umlaute nicht mehr als `PrÃ¼fen` dargestellt.
-- **Warm-up:** `/api/warmup` und der Kategorie-Chip in der Oberfläche laden den Prompt einer Kategorie vor. Danach ist die erste echte Antwort dieser Kategorie deutlich schneller. Bei „Automatisch“ greift der Warm-up nicht, weil die Kategorie erst nach der Klassifizierung feststeht.
+- **Warm-up:** `/api/warmup` und der Kategorie-Chip laden den **stabilen System-Prompt** vor. Die Kategorie ist für den Warm-up nicht mehr entscheidend.
 - **Server-Flags:** `-c 8192 -np 1 -t 6 -tb 6 -fa on`; größere Batches (`-b 4096 -ub 1024`) brachten in der Messung keinen zusätzlichen Vorteil und sind nicht gesetzt.
 
 ### Ergebnis dieses Arbeitsstands
 
 - `tests.py` (Mock): beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien, **20/20** Verhalten.
-- `pytest`: **9/9** Tests grün.
-- **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (llama.cpp b12894, `-c 8192 -np 1 -t 6 -tb 6 -fa on`):
-  - Prompt: **842 Tokens** (vorher 1361 mit vollständiger Wissensdatei).
-  - Prompt-Verarbeitung: **7,7 s** statt 20,5 s.
-  - Normale erste Antwort (Drucker, Kategorie fest, Cache leer): **6,1 s bis 1. Token**, 22,1 s gesamt, 160 Tokens.
-  - WLAN-Warm-up: **2,3 s**; WLAN-Antwort danach: **2,8 s bis 1. Token**, 20,8 s gesamt, 195 Tokens.
-  - WLAN-Antwort: korrekte Schritte, Umlaute korrekt, keine Passwortabfrage.
-  - Die Messungen nutzten `max_tokens=200`; der Standard ist 384.
+- `pytest`: **26/26** Tests grün (API, Retrieval, Prompt).
+- **Retrieval-Evaluierung:** Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**.
+- **Echter Modelltest** mit Qwen2.5-3B-Instruct Q4_K_M (Retrieval, b12894):
+  - WLAN: **7,2 s bis 1. Token**, 11,3 s gesamt; das Modell stellte zuerst zwei Rückfragen.
+  - Out-of-Domain („Mein Handy ist kaputt“): **3,3 s / 6,9 s**; korrekte Support-Antwort.
   - Die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
 - Visuelle Prüfung: Headless-Edge (Playwright) bei **1440×900**, **834×1112** und **390×844**, hell und dunkel, Leerzustand, Chat, Eskalation, Eingabewarnung und Fehlerzustand. Kein horizontaler Overflow. Gefundene Punkte (abgeschnittene letzte Beispielkarte mobil, Scrollposition nach langer Antwort, rohe Markdown-Zeichen in der Warnung, englische Netzwerkfehlermeldung, Umlaut-Dekodierung) wurden behoben.
 
 ---
 
-## 7. Einstellungen in `config.py`
+## 7. Wissensabruf (BM25-Retrieval)
+
+Der Assistent sucht die passenden Wissensabschnitte per BM25 – ohne Datenbank, Embeddings oder Zusatzmodell. `chunk_markdown.py` erzeugt aus `wissen/*.md` die Datei `chunks.jsonl`; `retrieval.py` baut daraus beim Start einen RAM-Index und liefert die besten drei Abschnitte.
+
+```text
+wissen/*.md -> chunk_markdown.py -> chunks.jsonl -> retrieval.py (BM25) -> logik.py -> llama-server
+```
+
+| Datei | Aufgabe |
+|---|---|
+| `retrieval_config.py` | Alle Retrieval-Parameter, Synonyme, Stoppwörter, Themenfilter, Logging |
+| `chunk_markdown.py` | Erzeugt Chunks, überspringt „Hinweise für die KI“, schreibt `chunks.jsonl` und ein Hash-Manifest |
+| `chunks.jsonl` | Indexierte Abschnitte mit `id`, `quelle`, `pfad`, `support_only`, `text` |
+| `chunks_manifest.json` | SHA-256 der Quelldateien; Neuaufbau nur bei Änderung |
+| `retrieval.py` | Tokenisierung, Synonyme, BM25-Index, Suche, Kontextbau, Logging |
+| `testfragen.json` | 20 synthetische Fragen mit erwarteten Abschnitten |
+| `eval_retrieval.py` | Bewertung Top-3, No-Hit, Eingabewarnung |
+| `test_retrieval.py` | Pytest für Tokenisierung, Synonyme, Schwellenwert, Chunking, Prompt, Logging |
+
+**Konfiguration (`retrieval_config.py`):** `TOP_K=3`, `MIN_SCORE=2.0`, `MAX_CHARS=900`, `CHUNK_OVERLAP=120`, `MAX_CONTEXT_TOKENS=1500`, `MAX_CONTEXT_CHARS=6000`, `HISTORIE_NACHRICHTEN=4`, `SUPPORT_ONLY_ANZEIGEN=False`, `BM25_K1=1.5`, `BM25_B=0.75`, `TYPOSCHWELLE=0.82`.
+
+**Eigenschaften:**
+
+- Deutsche Tokenisierung: Kleinschreibung, Umlaute/ß vereinheitlicht, Stoppwörter, leichtes Stemming.
+- Überschriften werden doppelt gewichtet; Synonyme und Teilwörter/Komposita werden berücksichtigt.
+- `support_only`-Abschnitte (z. B. Sicherheitsgrenzen) werden standardmäßig nicht in den Kontext gegeben.
+- Stabiler System-Prompt zuerst, dann die letzten 4 Nachrichten, dann Kontext und Frage; der Prefix-Cache bleibt nutzbar.
+- Ohne Treffer wird kein Kontext übergeben; die Antwort verweist ehrlich an den IT-Support.
+- Logging ist standardmäßig aus: nur Treffer-IDs/Scores, Suchdauer, TTFT, Gesamtzeit, Fragenlänge und SHA-256, kein Volltext.
+
+**Start und Prüfung:**
+
+```powershell
+python chunk_markdown.py            # baut nur bei Änderungen neu
+python chunk_markdown.py --stats
+python chunk_markdown.py --force
+python retrieval.py "Mein Internet ist weg"
+python eval_retrieval.py --min-score 2.0
+```
+
+**Messwerte:** 20 Chunks (5 pro Datei, 1 `support_only`), 329 Vokabeln, **0,19 MB RAM**. Evaluierung: Top-3 **16/16**, No-Hit **3/3**, Eingabewarnung **1/1**. `min_score` 1/2/3 lieferte jeweils 16/16 und 3/3; gewählt wurde **2.0**. `MAX_CHARS` 900 vs. 600 lieferte ebenfalls 16/16 und 3/3; 900 wurde wegen weniger Chunks (20 statt 24) gewählt.
+
+**Grenzen:** BM25 statt Embeddings, einfache Stemmung/Komposita, `min_score` muss bei neuen Wissensdateien neu kalibriert werden; das 3B-Modell formuliert gelegentlich knapp.
+
+---
+
+## 8. Einstellungen in `config.py`
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -296,7 +339,7 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 | `STANDARD_TEMPERATUR` | `0.3` | Standard-Temperatur |
 | `STANDARD_MAX_TOKENS` | `384` | Standard-Antwortlänge |
 | `KATEGORISIERUNG_MAX_TOKENS` | `16` | Kurze Antwort für die Kategorisierung |
-| `MAX_VERLAUF_NACHRICHTEN` | `8` | Maximal mitgesendete Verlaufsnachrichten |
+| `MAX_VERLAUF_NACHRICHTEN` | `4` | Maximal mitgesendete Verlaufsnachrichten (Retrieval nutzt zusätzlich `HISTORIE_NACHRICHTEN=4`) |
 | `TEST_SEED` | `42` | Feste Seed für reproduzierbare Tests |
 | `REQUEST_TIMEOUT` | `60` | HTTP-Timeout in Sekunden |
 | `SERVER_HOST` | `127.0.0.1` | Nur lokal erreichbar |
@@ -319,7 +362,7 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ---
 
-## 8. Anpassungen für euer Setup
+## 9. Anpassungen für euer Setup
 
 1. **Support-Kontakt:** `KONTAKT_SUPPORT` in `config.py` eintragen.
 2. **Zielsystem:** `ZIELSYSTEM` anpassen, falls nicht Windows 11.
@@ -330,7 +373,7 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ---
 
-## 9. Geänderte, gelöschte und neue Dateien
+## 10. Geänderte, gelöschte und neue Dateien
 
 | Datei | Status | Begründung |
 |---|---|---|
@@ -338,31 +381,42 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 | `server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API, `/api/warmup` und Sicherheits-Headern. |
 | `static/index.html` | **neu** | Semantische HTML-Oberfläche mit Kopfzeile, Chips, Chat, Banner, Einstellungen und Inline-SVG-Icons. |
 | `static/style.css` | **neu** | Designsystem mit CSS-Variablen, Hell-/Dunkelpalette, responsivem Layout und WCAG-AA-Kontrasten. |
-| `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung, Kategorie-Warm-up und Fehlerzustände. |
+| `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung, Warm-up und Fehlerzustände. |
 | `static/favicon.svg` | **neu** | Lokales SVG-Favicon ohne externe Ressource. |
-| `logik.py` | **geändert** | Asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; Prompt-Auszug nur aus relevanten Wissensabschnitten; `warmup()`; Verlaufslimit; synchroner Wrapper für `tests.py`. |
-| `llm.py` | **geändert** | Mock wertet die echten `wissen/*.md`-Lösungsschritte aus; `cache_prompt: true`; explizite UTF-8-Dekodierung des Streams; `pruefe_erverbindung()` für den Status. |
-| `config.py` | **geändert** | `MOCK_LLM`-Unterstützung, `SERVER_HOST`/`SERVER_PORT`, `STANDARD_MAX_TOKENS=384`, `MAX_VERLAUF_NACHRICHTEN=8`, kürzerer System-Prompt, Gradio-Einstellungen entfernt. |
+| `logik.py` | **geändert** | Asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; stabiler System-Prompt; BM25-Kontext und `baue_nachrichten()`; `warmup()`; Verlaufslimit; Logging. |
+| `llm.py` | **geändert** | Mock erkennt Kategorie/Kontext; `cache_prompt: true`; UTF-8-Dekodierung; Wiederholungsversuche; `pruefe_erverbindung()`. |
+| `config.py` | **geändert** | `MOCK_LLM`, Server-Ports, `STANDARD_MAX_TOKENS=384`, `MAX_VERLAUF_NACHRICHTEN=4`, stabiler System-Prompt, Gradio entfernt. |
 | `tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `results.csv` bleiben gleich. |
 | `test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell, inklusive `/api/warmup` (11 Tests). |
 | `requirements.txt` | **geändert** | Gradio entfernt; `fastapi`, `uvicorn`, `httpx`, `httpx2`, `requests` und `pytest` fest gepinnt (`httpx2` wird von Starlette 1.10 für den TestClient empfohlen). |
 | `start.bat` | **geändert** | Startet jetzt `server.py` auf Port 8000 statt der Gradio-App. |
 | `start_mock.bat` | **neu** | Startet das Backend mit `MOCK_LLM=1` für Vorführung/Entwicklung ohne llama-server. |
 | `wheels/` | **geändert** | Offline-Pakete auf die neue FastAPI-Abhängigkeitskette reduziert; Gradio-Wheels entfernt. |
-| `README.md` | **geändert** | Start, Architektur, API, Sicherheit, Design, Tests, Wissensoptimierung, Warm-up und Dateiliste auf FastAPI umgestellt. |
+| `README.md` | **geändert** | FastAPI-Doku, Wissensoptimierung, Warm-up und neuer BM25-Retrieval-Abschnitt. |
 | `results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
-| `wissen/*` | **geändert** | Fünf Anleitungen gekürzt, sicherer strukturiert und für den Prompt optimiert (Lösungsschritte, Eskalation, Sicherheitsgrenzen). |
-| `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 1 -t 6 -tb 6 -fa on` für mehr Kontext, besseren Prompt-Cache und schnellere Prompt-Verarbeitung. |
+| `wissen/*` | **geändert** | Fünf Anleitungen gekürzt, sicherer strukturiert und für das Retrieval aufbereitet. |
+| `start_llama.bat` | **geändert** | Startet llama-server mit `-c 8192 -np 1 -t 6 -tb 6 -fa on`. |
+| `retrieval_config.py` | **neu** | Alle Retrieval-Parameter, Synonyme, Stoppwörter, Themenfilter, Logging. |
+| `chunk_markdown.py` | **neu** | Erzeugt `chunks.jsonl`, überspringt Verhaltenshinweise, Hash-Manifest. |
+| `chunks.jsonl` / `chunks_manifest.json` | **neu** | Indexierte Chunks und Datei-Hashes für den Neuaufbau. |
+| `retrieval.py` | **neu** | Tokenizer, BM25-Index, Suche, Kontextbau und Logging. |
+| `test_retrieval.py` | **neu** | 15 Pytest-Tests für Tokenizer, Synonyme, BM25, Chunking, Prompt und Logging. |
+| `testfragen.json` | **neu** | 20 Testfragen mit erwarteten Abschnitten. |
+| `eval_retrieval.py` | **neu** | Bewertung Top-3, No-Hit und Eingabewarnung. |
+| `retrieval_eval.csv` | **neu** | Ergebnisse des letzten Retrieval-Testlaufs. |
+| `.gitignore` | **geändert** | Ignoriert BM25-Cache `bm25_index.pkl` und `retrieval_log.jsonl`. |
 | `tests.csv` | **unverändert** | Testfälle und erwartete Stichwörter bleiben gleich. |
 
 ---
 
-## 10. Bekannte Grenzen
+## 11. Bekannte Grenzen
 
-- Der echte Modellbetrieb wurde mit **einer WLAN-Stichprobe** geprüft; die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
-- Die erste Antwort auf CPU dauert mit fester Kategorie und leerem Cache ca. **6 Sekunden bis zum ersten Token**; mit Kategorie-Warm-up ca. **2,8 Sekunden**. Bei „Automatisch“ kommt die Klassifizierung hinzu.
+- Der echte Modellbetrieb wurde mit **WLAN- und Out-of-Domain-Stichproben** geprüft; die vollständige 20-Fälle-Suite mit echtem Modell steht noch aus.
+- Die erste Antwort mit Retrieval dauerte im Test ca. **7 Sekunden bis zum ersten Token**; Out-of-Domain ca. **3 Sekunden**. Bei „Automatisch“ kommt die Klassifizierung hinzu.
 - Der Modellstart dauert einmalig ca. **30 Sekunden** (2-GB-Modell auf CPU).
 - Qwen2.5-3B-Instruct Q4_K_M ist ein kleines Modell. Für bessere Formulierungen wäre ein 7B-Modell nötig, das auf CPU deutlich langsamer ist.
 - Die Wissensdateien sind **ENTWÜRFE** und müssen vom Team gegen offizielle Quellen geprüft werden.
+- Das Retrieval ist **BM25-basiert**, nicht semantisch: Es versteht Synonyme und einfache Tippfehler, aber keine tiefere Bedeutung. `min_score` muss nach Änderungen an den Wissensdateien neu kalibriert werden.
+- `support_only`-Abschnitte werden standardmäßig ausgeblendet; im Support-Modus kann dies über `retrieval_config.SUPPORT_ONLY_ANZEIGEN` geändert werden.
 - Die Tokens/s-Zahl ist eine Näherung (gezählte Stream-Chunks bzw. Wörter), da der llama-server je nach Version keine exakte Token-Statistik im Stream liefert.
 - Die Oberfläche wurde headless mit Edge geprüft; ein Test mit echter Bildschirmtastatur auf einem physischen Smartphone steht noch aus.

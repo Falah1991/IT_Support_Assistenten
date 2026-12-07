@@ -182,7 +182,10 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
 
     teile = [f"Kategorie: {kategorie}"]
 
-    if kategorie == "unklar":
+    # Rückfrage-Hinweis nur, wenn tatsächlich Kontext vorhanden ist.
+    # Ohne Treffer soll das Modell ehrlich sagen, dass die Anleitung nicht passt,
+    # und an den Support verweisen.
+    if kategorie == "unklar" and kontext:
         teile.append(
             "Hinweis: Die Angaben sind noch unvollständig oder mehrdeutig. "
             "Stellen Sie zuerst maximal 2 kurze Rückfragen und geben Sie noch keine Schrittliste."
@@ -194,8 +197,9 @@ def baue_nachrichten(nachricht, verlauf, kategorie, kontext, wissensbasis):
         else:
             teile.append(
                 "Kontext aus der Wissensbasis: KEIN passender Abschnitt gefunden. "
-                "Sagen Sie ehrlich, dass die Anleitung das Problem nicht abdeckt, "
-                "und verweisen Sie an den IT-Support. Raten Sie nicht."
+                "Antworte mit genau diesem Satz: \"Die Wissensbasis enthält keine "
+                "passende Anleitung für dieses Problem. Bitte wenden Sie sich an den "
+                "IT-Support.\" Setze " + config.ESKALATIONS_MARKER + " ans Ende."
             )
     else:
         teile.append(

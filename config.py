@@ -40,7 +40,7 @@ LLM_RETRY_WARTEZEIT = 1.0  # Sekunden, wird pro Versuch erhöht
 
 # So viele vergangene Nachrichten werden maximal an das Modell geschickt.
 # Verhindert, dass der System-Prompt bei kleinem Kontext verdrängt wird.
-MAX_VERLAUF_NACHRICHTEN = 8
+MAX_VERLAUF_NACHRICHTEN = 4
 
 # ==============================================================================
 # 2. FASTAPI-SERVER & DATENSCHUTZ
@@ -237,5 +237,6 @@ ANTWORTSTIL:
 - Fehlen Angaben: maximal 2 Rückfragen, noch keine lange Schrittliste.
 - Sonst: Beginne mit einem kurzen Satz und gib 4 bis 5 nummerierte Schritte aus dem Kontext. Höchstens 5 Schritte.
 - Support-Wissen nur erklären, nicht als Anleitung ausgeben.
-- Wenn kein passender Kontext vorhanden ist oder er nicht zur Frage passt: Sage ehrlich, dass die Anleitung das Problem nicht abdeckt, und verweise an den IT-Support. Rate nicht.
-- Bei Eskalation: {eskalations_marker} ans Ende."""
+- Wenn kein passender Kontext vorhanden ist oder er nicht zur Frage passt: Sage ehrlich, dass die Anleitung das Problem nicht abdeckt, verweise an den IT-Support, rate nicht und setze {eskalations_marker} ans Ende.
+- Bei Eskalation: {eskalations_marker} ans Ende.
+- Antworte in vollständigen, korrekten deutschen Sätzen."""

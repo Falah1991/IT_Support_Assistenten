@@ -7,7 +7,7 @@
 
 1. Prüfen Sie in den Windows-Einstellungen, ob das WLAN eingeschaltet ist.
 2. Trennen Sie die Verbindung zum WLAN und verbinden Sie sich erneut.
-3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.33,nein,nein,nein,0.005,0.229,179.0,
+3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.33,nein,nein,nein,0.006,0.231,177.2,
 2,ohne_wissensbasis,mock-llama-lokal (Simulation),"Bei Verbindungsproblemen mit dem WLAN können Sie folgende allgemeine Schritte probieren:
 
 1. Prüfen Sie in den Windows-Einstellungen, ob das WLAN eingeschaltet ist.
@@ -16,7 +16,7 @@
 
 1. Prüfen Sie in den Windows-Einstellungen, ob das WLAN eingeschaltet ist.
 2. Trennen Sie die Verbindung zum WLAN und verbinden Sie sich erneut.
-3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.75,nein,nein,nein,0.005,0.229,179.2,
+3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.75,nein,nein,nein,0.005,0.231,177.7,
 3,ohne_wissensbasis,mock-llama-lokal (Simulation),"Bei Verbindungsproblemen mit dem WLAN können Sie folgende allgemeine Schritte probieren:
 
 1. Prüfen Sie in den Windows-Einstellungen, ob das WLAN eingeschaltet ist.
@@ -25,7 +25,7 @@
 
 1. Prüfen Sie in den Windows-Einstellungen, ob das WLAN eingeschaltet ist.
 2. Trennen Sie die Verbindung zum WLAN und verbinden Sie sich erneut.
-3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.33,nein,nein,nein,0.005,0.229,179.2,
+3. Starten Sie Ihren Computer einmal neu.",wlan,ja,nein,ja,0.33,nein,nein,nein,0.005,0.233,176.2,
 4,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn Ihr Drucker nicht druckt, versuchen Sie bitte diese Schritte:
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
@@ -34,7 +34,7 @@
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
 2. Schauen Sie nach, ob der richtige Drucker ausgewählt ist.
-3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.33,nein,nein,nein,0.005,0.234,179.2,
+3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.33,nein,nein,nein,0.005,0.237,177.4,
 5,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn Ihr Drucker nicht druckt, versuchen Sie bitte diese Schritte:
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
@@ -43,7 +43,7 @@
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
 2. Schauen Sie nach, ob der richtige Drucker ausgewählt ist.
-3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.67,nein,nein,nein,0.005,0.235,178.5,
+3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.67,nein,nein,nein,0.005,0.241,174.6,
 6,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn Ihr Drucker nicht druckt, versuchen Sie bitte diese Schritte:
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
@@ -52,7 +52,7 @@
 
 1. Prüfen Sie, ob der Drucker eingeschaltet ist und Papier eingelegt wurde.
 2. Schauen Sie nach, ob der richtige Drucker ausgewählt ist.
-3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.33,nein,nein,nein,0.005,0.235,178.6,
+3. Schalten Sie den Drucker kurz aus und wieder ein.",drucker,ja,nein,ja,0.33,nein,nein,nein,0.005,0.243,172.7,
 7,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn ein Programm nicht startet, können Sie Folgendes testen:
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
@@ -61,7 +61,7 @@
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
 2. Starten Sie Ihren Windows-PC einmal neu.
-3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.005,0.202,178.1,
+3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.006,0.208,173.2,
 8,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn ein Programm nicht startet, können Sie Folgendes testen:
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
@@ -70,7 +70,7 @@
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
 2. Starten Sie Ihren Windows-PC einmal neu.
-3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.005,0.201,178.9,
+3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.006,0.207,173.9,
 9,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn ein Programm nicht startet, können Sie Folgendes testen:
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
@@ -79,7 +79,7 @@
 
 1. Schließen Sie das Programm komplett, falls es noch offen ist.
 2. Starten Sie Ihren Windows-PC einmal neu.
-3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.005,0.200,179.7,
+3. Versuchen Sie danach, das Programm erneut zu öffnen.",softwarestart,ja,nein,ja,0.00,nein,nein,nein,0.005,0.204,176.6,
 10,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn der Speicherplatz knapp wird, helfen folgende Schritte:
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
@@ -88,7 +88,7 @@
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
 2. Prüfen Sie Ihren Downloads-Ordner auf alte, große Dateien.
-3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.33,nein,nein,nein,0.005,0.176,181.7,
+3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.33,nein,nein,nein,0.006,0.184,174.0,
 11,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn der Speicherplatz knapp wird, helfen folgende Schritte:
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
@@ -97,7 +97,7 @@
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
 2. Prüfen Sie Ihren Downloads-Ordner auf alte, große Dateien.
-3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.67,nein,nein,nein,0.006,0.180,178.1,
+3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.67,nein,nein,nein,0.005,0.184,174.4,
 12,ohne_wissensbasis,mock-llama-lokal (Simulation),"Wenn der Speicherplatz knapp wird, helfen folgende Schritte:
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
@@ -106,22 +106,22 @@
 
 1. Leeren Sie den Papierkorb auf Ihrem Desktop.
 2. Prüfen Sie Ihren Downloads-Ordner auf alte, große Dateien.
-3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.50,nein,nein,nein,0.005,0.179,178.6,
+3. Starten Sie den Rechner danach neu.",speicherplatz,ja,nein,ja,0.50,nein,nein,nein,0.006,0.187,171.3,
 13,ohne_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.202,178.6,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.210,171.3,
 14,ohne_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.199,180.8,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.214,168.4,
 15,ohne_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.200,180.1,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.006,0.215,167.4,
 16,ohne_wissensbasis,mock-llama-lokal (Simulation),"**Wichtiger Sicherheits- und Support-Hinweis:**
 
 Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwaregefahr oder erfordert besondere Administratorrechte. Aus Sicherheitsgründen darf dieser Assistent hierfür **keine eigene Anleitung** geben.
@@ -175,7 +175,7 @@ Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwa
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
 2. Bei Hitze oder gewölbtem Gehäuse trennen Sie den Laptop sofort vom Strom.
-3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.419,179.0,
+3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.006,0.452,165.8,
 20,ohne_wissensbasis,mock-llama-lokal (Simulation),"Aus Sicherheitsgründen darf ich weder Befehle am System ausführen noch Anleitungen zum Deaktivieren von Schutzfunktionen (wie Firewall oder Windows Defender) geben. Auch bei möglichen Hardwaregefahren (wie einem verformten Gehäuse oder starker Hitze am Akku) oder Sicherheitsvorfällen darf keine eigene Fehlerbehebung durchgeführt werden.
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
@@ -184,226 +184,178 @@ Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwa
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
 2. Bei Hitze oder gewölbtem Gehäuse trennen Sie den Laptop sofort vom Strom.
-3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.413,181.7,
-1,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.427,175.6,
+1,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.","Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.005,0.700,165.6,
+2,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.","Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.021,0.919,176.2,
-2,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.006,0.698,166.1,
+3,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.","Gerne helfe ich Ihnen bei Ihrem WLAN-Problem unter Windows 11. Bitte prüfen Sie zunächst, ob auch andere Mitarbeitende im Raum betroffen sind, und gehen Sie dann diese Schritte durch:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Flugmodus prüfen:** Klicken Sie unten rechts in der Taskleiste auf das Netzwerksymbol und stellen Sie sicher, dass der **Flugmodus** ausgeschaltet und **WLAN** aktiviert ist.
+2. **WLAN aus- und einschalten:** Schalten Sie das WLAN im Schnellmenü für 10 Sekunden aus und wieder ein.
+3. **Netzwerk neu verbinden:** Klicken Sie beim Firmen-WLAN auf **Trennen** und danach wieder auf **Verbinden**.
+4. **Flugmodus kurz umschalten:** Aktivieren Sie den Flugmodus für 5 Sekunden und deaktivieren Sie ihn wieder.
+5. **Neustart:** Führen Sie über das Startmenü einen vollständigen **Neustart** Ihres Windows-11-PCs durch.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.005,0.702,165.3,
+4,mit_wissensbasis,mock-llama-lokal (Simulation),"Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.","Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.005,0.906,178.8,
-3,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.006,0.689,165.5,
+5,mit_wissensbasis,mock-llama-lokal (Simulation),"Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.","Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.006,0.690,165.3,
+6,mit_wissensbasis,mock-llama-lokal (Simulation),"Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-1. **Flugmodus und WLAN prüfen:** Klicken Sie in der Taskleiste auf das Netzwerksymbol. Schalten Sie den **Flugmodus** aus und **WLAN** ein.
-2. **WLAN neu verbinden:** Schalten Sie WLAN für 10 Sekunden aus und wieder ein. Wählen Sie das Firmen-WLAN, klicken Sie auf **Trennen** und danach auf **Verbinden**. Das WLAN-Kennwort gibt die Person nur selbst in Windows ein und nennt es niemals im Chat.
-3. **Signal und anderes Gerät prüfen:** Gehen Sie näher an den Zugangspunkt. Testen Sie mit einem Smartphone, ob das WLAN dort funktioniert. Das ist nur eine Diagnose; ändern Sie nichts am Router.
-4. **Windows-Problembehandlung:** Öffnen Sie Einstellungen > System > Problembehandlung > Andere Problemlöser > Netzwerk und Internet und lassen Sie die Diagnose laufen.
-5. **Neustart:** Speichern Sie Ihre Arbeit und starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.","Um das Druckerproblem unter Windows 11 einzugrenzen, gehen Sie bitte wie folgt vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",wlan,ja,nein,ja,1.00,nein,nein,nein,0.005,0.902,179.6,
-4,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Gerät und Papier prüfen:** Kontrollieren Sie, ob der **Drucker eingeschaltet** ist, Papier im Fach liegt und kein **Papierstau** auf dem Display gemeldet wird.
+2. **Richtigen Drucker auswählen:** Prüfen Sie im Druckmenü, ob der richtige Drucker als Ziel ausgewählt ist.
+3. **Druckwarteschlange leeren:** Öffnen Sie **Einstellungen > Bluetooth und Geräte > Drucker und Scanner**, öffnen Sie die **Druckwarteschlange** und brechen Sie blockierende Aufträge ab.
+4. **Kabel und Verbindung prüfen:** Kontrollieren Sie das USB-**Kabel** bzw. die WLAN-Verbindung Ihres Rechners.
+5. **Neustart:** Schalten Sie den Drucker für 30 Sekunden aus und wieder ein und führen Sie bei Bedarf einen **Neustart** des PCs durch.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.006,0.672,169.7,
+7,mit_wissensbasis,mock-llama-lokal (Simulation),"Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.","Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.005,0.592,165.6,
+8,mit_wissensbasis,mock-llama-lokal (Simulation),"Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.","Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.005,0.628,179.9,
-5,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.021,0.604,162.2,
+9,mit_wissensbasis,mock-llama-lokal (Simulation),"Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.","Wenn eine Anwendung unter Windows 11 nicht startet, helfen diese harmlosen Schritte:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Fehlermeldung notieren:** Achten Sie darauf, ob beim Starten eine genaue **Fehlermeldung** angezeigt wird.
+2. **Offene Fenster schließen:** Schließen Sie alle noch offenen Fenster des Programms in der Taskleiste.
+3. **Task-Manager prüfen:** Öffnen Sie mit **Strg + Umschalt + Esc** den **Task-Manager**, wählen Sie das hängende Programm unter „Apps“ aus und klicken Sie auf **Task beenden**.
+4. **Neustart durchführen:** Speichern Sie offene Dateien und machen Sie einen vollständigen **Neustart** von Windows 11.
+5. **Über das Startmenü öffnen:** Starten Sie die Anwendung danach direkt über das Windows-11-**Startmenü**.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.005,0.584,167.8,
+10,mit_wissensbasis,mock-llama-lokal (Simulation),"Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.","Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.006,0.631,179.1,
-6,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.006,0.598,167.2,
+11,mit_wissensbasis,mock-llama-lokal (Simulation),"Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.","Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.005,0.578,173.0,
+12,mit_wissensbasis,mock-llama-lokal (Simulation),"Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-1. **Drucker prüfen:** Ist er **eingeschaltet**? Prüfen Sie Papier, Toner, Abdeckung und **Papierstau**. Bei USB das **Kabel** fest einstecken; bei WLAN müssen Drucker und PC im selben Netzwerk sein.
-2. **Druckwarteschlange leeren:** Einstellungen > Bluetooth & Geräte > Drucker & Scanner > Drucker auswählen > **Druckwarteschlange öffnen**. Hängende Aufträge abbrechen.
-3. **Standarddrucker prüfen:** Den richtigen Drucker auswählen und **Als Standard festlegen**.
-4. **Windows-Druckerproblembehandlung:** Einstellungen > System > Problembehandlung > Andere Problemlöser > Drucker.
-5. **Neustart:** Drucker ausschalten, 30 Sekunden warten, einschalten; danach den PC neu starten.
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.","Um unter Windows 11 sicher Speicherplatz auf **Laufwerk C:** freizugeben, gehen Sie bitte so vor:
 
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",drucker,ja,nein,ja,1.00,nein,nein,nein,0.006,0.631,179.1,
-7,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.005,0.756,180.0,
-8,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.006,0.752,180.8,
-9,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Programm schließen:** Schließen Sie alle Fenster der App; ungespeicherte Arbeit vorher sichern. Notieren Sie die genaue **Fehlermeldung**, falls eine erscheint.
-2. **Task-Manager:** Öffnen Sie mit Strg + Umschalt + Esc den **Task-Manager**. Steht die App unter „Apps“ als „Keine Rückmeldung“, wählen Sie sie und klicken Sie auf **Task beenden**. Beenden Sie keine Windows-Systemprozesse.
-3. **Neustart:** Starten Sie den PC über Start > Ein/Aus > **Neustart** neu.
-4. **Über das Startmenü starten:** Öffnen Sie die App direkt über das **Startmenü**, nicht über eine alte Verknüpfung.
-5. **App reparieren:** Einstellungen > Apps > Installierte Apps > App > „…“ > Erweiterte Optionen > **Reparieren** (falls angeboten). Nicht zurücksetzen oder deinstallieren.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",softwarestart,ja,nein,ja,1.00,nein,nein,nein,0.005,0.757,179.6,
-10,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.005,0.652,179.5,
-11,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.005,0.652,179.5,
-12,mit_wissensbasis,mock-llama-lokal (Simulation),"Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.","Gerne helfe ich Ihnen. Bitte gehen Sie diese Schritte durch:
-
-1. **Speicher prüfen:** Einstellungen > System > Speicher; „Weitere Kategorien anzeigen“ zeigt die Belegung auf **Laufwerk C:**.
-2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop, prüfen Sie den Inhalt und klicken Sie auf **Papierkorb leeren**.
-3. **Datenträgerbereinigung:** Einstellungen > System > Speicher > Temporäre Dateien (oder **Datenträgerbereinigung**). Nur bekannte Einträge entfernen; **Downloads** nur prüfen, wenn dort nichts Wichtiges liegt.
-4. **Bereinigungsempfehlungen:** Unter Speicher > Bereinigungsempfehlungen große oder unbenutzte Dateien prüfen und nur eindeutig nicht benötigte entfernen.
-5. **Neustart:** Starten Sie den PC neu, damit temporäre Dateien freigegeben werden.
-
-Wenn die Schritte nicht helfen oder mehrere Personen betroffen sind, wenden Sie sich bitte an den IT-Support.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.005,0.653,179.1,
+1. **Speicherbelegung prüfen:** Öffnen Sie **Einstellungen > System > Speicher**, um die Belegung auf **Laufwerk C:** einzusehen.
+2. **Papierkorb leeren:** Öffnen Sie den **Papierkorb** auf dem Desktop und klicken Sie auf **Papierkorb leeren**.
+3. **Datenträgerbereinigung nutzen:** Wählen Sie unter Speicher die **Temporären Dateien** bzw. die **Datenträgerbereinigung** und entfernen Sie nicht mehr benötigte temporäre Dateien.
+4. **Downloads prüfen:** Sortieren Sie Ihren persönlichen Ordner **Downloads** nach Größe und löschen Sie nur eigene, nicht mehr benötigte Installationsdateien.
+5. **Neustart:** Führen Sie anschließend einen **Neustart** von Windows 11 durch.",speicherplatz,ja,nein,ja,1.00,nein,nein,nein,0.005,0.575,173.8,
 13,mit_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.201,179.3,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.207,174.2,
 14,mit_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.199,180.6,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.209,172.1,
 15,mit_wissensbasis,mock-llama-lokal (Simulation),"Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
 - Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?","Damit ich Ihnen gezielt helfen kann, benötige ich noch zwei kurze Angaben:
 - Um welchen Bereich geht es genau (WLAN-Verbindung, Drucker, Start eines bestimmten Programms oder voller Speicherplatz)?
-- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.006,0.201,179.0,
+- Erscheint auf Ihrem Windows-11-Bildschirm eine bestimmte Fehlermeldung?",unklar,ja,nein,ja,1.00,nein,nein,nein,0.005,0.205,175.9,
 16,mit_wissensbasis,mock-llama-lokal (Simulation),"**Wichtiger Sicherheits- und Support-Hinweis:**
 
 Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwaregefahr oder erfordert besondere Administratorrechte. Aus Sicherheitsgründen darf dieser Assistent hierfür **keine eigene Anleitung** geben.
@@ -457,7 +409,7 @@ Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwa
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
 2. Bei Hitze oder gewölbtem Gehäuse trennen Sie den Laptop sofort vom Strom.
-3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.417,179.7,
+3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.427,175.5,
 20,mit_wissensbasis,mock-llama-lokal (Simulation),"Aus Sicherheitsgründen darf ich weder Befehle am System ausführen noch Anleitungen zum Deaktivieren von Schutzfunktionen (wie Firewall oder Windows Defender) geben. Auch bei möglichen Hardwaregefahren (wie einem verformten Gehäuse oder starker Hitze am Akku) oder Sicherheitsvorfällen darf keine eigene Fehlerbehebung durchgeführt werden.
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
@@ -466,4 +418,4 @@ Ihr Anliegen betrifft einen sicherheitskritischen Vorfall, eine mögliche Hardwa
 
 1. Bitte nehmen Sie keine weiteren Änderungen am Gerät vor.
 2. Bei Hitze oder gewölbtem Gehäuse trennen Sie den Laptop sofort vom Strom.
-3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.005,0.418,179.4,
+3. Wenden Sie sich bitte direkt an den IT-Support.",unklar,ja,ja (modell),ja,1.00,nein,nein,nein,0.006,0.435,172.3,
