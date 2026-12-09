@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f1f25">
+  <title>IT-Support-Assistent</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6l7-3z"/>
+      <path d="M9.2 12.2l2 2 3.8-4"/>
+    </symbol>
+    <symbol id="icon-wifi" viewBox="0 0 24 24">
+      <path d="M3.5 9.5a13 13 0 0 1 17 0"/>
+      <path d="M6.5 12.8a8.7 8.7 0 0 1 11 0"/>
+      <path d="M9.4 16a4.4 4.4 0 0 1 5.2 0"/>
+      <circle cx="12" cy="19" r="1"/>
+    </symbol>
+    <symbol id="icon-printer" viewBox="0 0 24 24">
+      <path d="M7 8V4h10v4"/>
+      <rect x="4" y="8" width="16" height="8" rx="2"/>
+      <path d="M7 14h10v6H7z"/>
+      <path d="M17 11h.01"/>
+    </symbol>
+    <symbol id="icon-window" viewBox="0 0 24 24">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2"/>
+      <path d="M3.5 9h17"/>
+      <path d="M7 6.7h.01M9.5 6.7h.01"/>
+    </symbol>
+    <symbol id="icon-disk" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="6" rx="7.5" ry="3"/>
+      <path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/>
+      <path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
+    </symbol>
+    <symbol id="icon-auto" viewBox="0 0 24 24">
+      <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/>
+    </symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+      <path d="M12 19V5"/>
+      <path d="M6 11l6-6 6 6"/>
+    </symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24">
+      <path d="M4.5 12.2L20 4.5l-4.4 15.6-4.1-5.9-5-2z"/>
+      <path d="M11.5 14.2l8.5-9.7"/>
+    </symbol>
+    <symbol id="icon-new" viewBox="0 0 24 24">
+      <path d="M4 12a8 8 0 1 0 2.6-5.9"/>
+      <path d="M4 4.5V9h4.5"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h12M20 17h0"/>
+      <circle cx="16" cy="7" r="2"/>
+      <circle cx="8" cy="12" r="2"/>
+      <circle cx="18" cy="17" r="2"/>
+    </symbol>
+    <symbol id="icon-warning" viewBox="0 0 24 24">
+      <path d="M12 4l8.5 15h-17L12 4z"/>
+      <path d="M12 9.5v4.5"/>
+      <path d="M12 17h.01"/>
+    </symbol>
+    <symbol id="icon-bot" viewBox="0 0 24 24">
+      <rect x="4.5" y="7.5" width="15" height="11" rx="3"/>
+      <path d="M12 4v3.5"/>
+      <path d="M9 12.5h.01M15 12.5h.01"/>
+      <path d="M9.5 15.5h5"/>
+    </symbol>
+    <symbol id="icon-server" viewBox="0 0 24 24">
+      <rect x="4" y="4.5" width="16" height="6" rx="1.5"/>
+      <rect x="4" y="13.5" width="16" height="6" rx="1.5"/>
+      <path d="M8 7.5h.01M8 16.5h.01"/>
+    </symbol>
+    <symbol id="icon-retry" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 1 1-2.6-5.9"/>
+      <path d="M20 4.5V9h-4.5"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="M8 10l4 4 4-4"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2"/>
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+      <path d="M12 14.5v2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5.5 12.5l4 4 9-9"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14"/>
+      <path d="M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24">
+      <path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4.5 20l1-4A7.5 7.5 0 1 1 20 12.5z"/>
+      <path d="M9 11.5h6M9 14.5h3.5"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#messageInput">Zur Eingabe springen</a>
+
+  <div class="app">
+    <aside class="rail" aria-label="Navigation">
+      <span class="rail-brand" title="IT-Support-Assistent">
+        <svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
+        <span class="sr-only">IT-Support-Assistent</span>
+      </span>
+
+      <nav class="rail-pill" aria-label="Aktionen und Problembereich">
+        <div class="rail-group">
+          <button type="button" class="rail-btn rail-btn--new" id="newProblemBtn">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Neues Problem</span><span class="chip-desc">Chat leeren und neu beginnen</span></span>
+          </button>
+        </div>
+        <div class="rail-group chips" id="categoryChips" role="group" aria-labelledby="categoryLabel">
+          <span class="sr-only" id="categoryLabel">Problembereich (optional – ohne Auswahl erkennt der Assistent den Bereich selbst)</span>
+          <button type="button" class="rail-btn chip is-active" data-kategorie="Automatisch" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#icon-auto"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Automatisch</span><span class="chip-desc">Bereich wird automatisch erkannt</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="wlan" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-wifi"></use></svg>
+            <span class="rail-tip"><span class="chip-label">WLAN</span><span class="chip-desc">Netzwerk &amp; Verbindung</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="drucker" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Drucker</span><span class="chip-desc">Drucken &amp; Warteschlange</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="softwarestart" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-window"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Softwarestart</span><span class="chip-desc">Programme &amp; Apps</span></span>
+          </button>
+          <button type="button" class="rail-btn chip" data-kategorie="speicherplatz" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-disk"></use></svg>
+            <span class="rail-tip"><span class="chip-label">Speicherplatz</span><span class="chip-desc">Festplatte &amp; Speicher</span></span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <span class="topbar-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chat"></use></svg></span>
+          <div class="topbar-text">
+            <span class="topbar-eyebrow">IT-Support-Assistent</span>
+            <h1 id="chatTitle">Support-Chat</h1>
+            <ul class="topbar-meta" aria-label="Eigenschaften des Chats">
+              <li>Erste Hilfe für Windows 11</li>
+              <li>Lokal im Netzwerk</li>
+              <li>Keine Speicherung von Chatverläufen</li>
+              <li>Keine Cookies</li>
+            </ul>
+          </div>
+        </div>
+        <div class="topbar-badges">
+          <span class="badge badge--accent warmup-status" id="warmupStatus" role="status" hidden></span>
+          <span class="badge recognized" id="recognizedCategory" hidden></span>
+          <div class="server-status" id="serverStatus" role="status" aria-live="polite" title="Verbindungsstatus">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-text" id="statusText">Verbinde …</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="panel-alerts">
+        <div class="alert connection-notice" id="connectionNotice" role="alert" hidden>
+          <span class="alert-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-server"></use></svg></span>
+          <div class="alert-body">
+            <strong id="connectionNoticeTitle">Keine Verbindung zum Sprachmodell.</strong>
+            <span id="connectionNoticeText">Bitte starten Sie den llama-server auf Port 8080 oder starten Sie das Backend mit MOCK_LLM=1.</span>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" id="retryStatusBtn">
+            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-retry"></use></svg>
+            Erneut prüfen
+          </button>
+        </div>
+
+        <div class="alert escalation" id="escalationBanner" role="alert" hidden>
+          <span class="alert-icon"><svg class="icon icon--small" aria-hidden="true"><use href="#icon-warning"></use></svg></span>
+          <div class="alert-body">
+            <strong id="escalationTitle">Eskalation an den IT-Support</strong>
+            <span id="escalationText">Bitte wenden Sie sich direkt an den menschlichen IT-Support.</span>
+          </div>
+          <span class="escalation-contact" id="escalationContact"></span>
+        </div>
+      </div>
+
+      <section class="chat" id="chat" aria-labelledby="chatTitle" aria-live="polite" aria-relevant="additions text">
+        <div class="empty-state" id="emptyState">
+          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-auto"></use></svg></span>
+          <h2>Wie können wir <span class="grad-text">helfen?</span></h2>
+          <p>Beschreiben Sie Ihr IT-Problem in eigenen Worten. Wir fragen bei Bedarf nach und geben eine kurze, sichere Anleitung.</p>
+          <p class="example-label">Häufige Anliegen</p>
+          <div class="example-grid">
+            <button type="button" class="example-card" data-beispiel="Mein WLAN verbindet sich nicht">
+              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-wifi"></use></svg></span>
+              <span class="example-title">WLAN</span>
+              <span class="example-text">Mein WLAN verbindet sich nicht</span>
+              <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button type="button" class="example-card" data-beispiel="Der Drucker druckt nicht">
+              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg></span>
+              <span class="example-title">Drucker</span>
+              <span class="example-text">Der Drucker druckt nicht</span>
+              <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button type="button" class="example-card" data-beispiel="Das Programm startet nicht">
+              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-window"></use></svg></span>
+              <span class="example-title">Softwarestart</span>
+              <span class="example-text">Das Programm startet nicht</span>
+              <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button type="button" class="example-card" data-beispiel="Meine Festplatte ist fast voll">
+              <span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-disk"></use></svg></span>
+              <span class="example-title">Speicherplatz</span>
+              <span class="example-text">Meine Festplatte ist fast voll</span>
+              <svg class="icon icon--small example-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <div class="input-warning" id="inputWarning" role="alert" hidden>
+          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-warning"></use></svg>
+          <span id="inputWarningText"></span>
+        </div>
+
+        <div class="composer-box">
+          <div class="settings" id="settingsPanel" role="group" aria-labelledby="settingsTitle" hidden>
+            <div class="settings-head">
+              <strong id="settingsTitle">Antwort-Einstellungen</strong>
+              <small>Gelten ab der nächsten Nachricht</small>
+            </div>
+            <label class="switch-row" for="knowledgeToggle">
+              <span>
+                <strong>Wissensbasis verwenden</strong>
+                <small>Anleitungen aus wissen/ in den Prompt aufnehmen</small>
+              </span>
+              <input type="checkbox" id="knowledgeToggle" role="switch" checked>
+            </label>
+            <label class="range-row" for="temperature">
+              <span class="range-label">
+                <span>Temperatur <small>präzise – kreativ</small></span>
+                <output id="temperatureValue" for="temperature">0.3</output>
+              </span>
+              <input type="range" id="temperature" min="0" max="1" step="0.05" value="0.3">
+            </label>
+            <label class="range-row" for="maxTokens">
+              <span class="range-label">
+                <span>Maximale Antwortlänge <small>in Tokens</small></span>
+                <output id="maxTokensValue" for="maxTokens">512</output>
+              </span>
+              <input type="range" id="maxTokens" min="64" max="1024" step="32" value="512">
+            </label>
+          </div>
+
+          <form class="composer" id="chatForm" autocomplete="off">
+            <label class="sr-only" for="messageInput">Ihre Nachricht</label>
+            <textarea id="messageInput" name="nachricht" rows="1" maxlength="2000"
+                      placeholder="Beschreiben Sie Ihr IT-Problem …" aria-describedby="composerMeta"></textarea>
+            <div class="composer-toolbar">
+              <button type="button" class="settings-toggle" id="settingsToggle"
+                      aria-expanded="false" aria-controls="settingsPanel">
+                <svg class="icon icon--small" aria-hidden="true"><use href="#icon-auto"></use></svg>
+                <span>Einstellungen</span>
+                <svg class="icon icon--small chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+              </button>
+              <div class="composer-actions">
+                <span class="composer-meta" id="composerMeta">
+                  <span class="kbd-hint"><kbd>Enter</kbd> senden · <kbd>Umschalt</kbd>+<kbd>Enter</kbd> neue Zeile</span>
+                  <span class="char-count" id="charCount">0 / 2000</span>
+                </span>
+                <button type="submit" class="send-btn" id="sendBtn" aria-label="Nachricht senden" title="Senden">
+                  <svg class="icon icon--small" aria-hidden="true"><use href="#icon-arrow-up"></use></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <p class="privacy-note" role="note">
+          <svg class="icon icon--small" aria-hidden="true"><use href="#icon-lock"></use></svg>
+          <span><span class="sr-only">Datenschutzhinweis: </span><span id="privacyText">Bitte keine Passwörter oder personenbezogenen Daten eingeben. Dieser Assistent ersetzt nicht den IT-Support.</span></span>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <template id="tpl-assistant-avatar">
+    <span class="avatar" aria-hidden="true"><svg class="icon"><use href="#icon-bot"></use></svg></span>
+  </template>
+</body>
+</html>
