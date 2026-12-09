@@ -8,16 +8,20 @@ Sicherheits-Header und die Auslieferung der statischen Oberfläche.
 
 import json
 import os
+import sys
+from pathlib import Path
 
 # Mock-Modus VOR dem Import von config/server aktivieren
 os.environ["MOCK_LLM"] = "1"
 os.environ.pop("IT_SUPPORT_MOCK", None)
 
+PROJEKT_ORDNER = Path(__file__).resolve().parent.parent
+if str(PROJEKT_ORDNER) not in sys.path:
+    sys.path.insert(0, str(PROJEKT_ORDNER))
+
 from fastapi.testclient import TestClient  # noqa: E402
 
-import config  # noqa: E402
-import llm  # noqa: E402
-import server  # noqa: E402
+from backend import config, llm, server  # noqa: E402
 
 config.MOCK = True
 client = TestClient(server.app)

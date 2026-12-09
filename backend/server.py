@@ -2,7 +2,7 @@
 server.py - FastAPI-Backend für den lokalen IT-Support-Assistenten.
 
 Architektur:
-    Browser (static/) -> FastAPI (diese Datei) -> logik.py -> llama-server
+    Browser (frontend/) -> FastAPI (diese Datei) -> logik.py -> llama-server
 
 Wichtige Eigenschaften:
 - Enthält KEINE Fach- oder Sicherheitsregeln; die Logik bleibt in logik.py.
@@ -24,12 +24,10 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-import config
-import llm
-import logik
+from . import config, llm, logik
 
-BASIS_ORDNER = Path(__file__).resolve().parent
-STATIC_ORDNER = BASIS_ORDNER / "static"
+PROJEKT_ORDNER = Path(__file__).resolve().parent.parent
+FRONTEND_ORDNER = PROJEKT_ORDNER / "frontend"
 
 app = FastAPI(
     title="Lokaler IT-Support-Assistent",
@@ -39,8 +37,8 @@ app = FastAPI(
 )
 logger = logging.getLogger("it_support")
 
-# Statische Dateien (HTML, CSS, JS, Favicon) unter /static ausliefern
-app.mount("/static", StaticFiles(directory=str(STATIC_ORDNER)), name="static")
+# Frontend-Dateien (HTML, CSS, JS, Favicon) unter /static ausliefern
+app.mount("/static", StaticFiles(directory=str(FRONTEND_ORDNER)), name="static")
 
 
 # ==============================================================================
@@ -120,9 +118,9 @@ class ChatAnfrage(BaseModel):
 
 @app.get("/")
 def startseite():
-    """Liefert die HTML-Oberfläche aus static/index.html."""
+    """Liefert die HTML-Oberfläche aus frontend/index.html."""
     return FileResponse(
-        STATIC_ORDNER / "index.html",
+        FRONTEND_ORDNER / "index.html",
         media_type="text/html",
         headers={"Cache-Control": "no-store"},
     )

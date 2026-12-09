@@ -47,5 +47,5 @@ echo.
 echo Starte FastAPI-Server auf http://127.0.0.1:8000 ...
 echo Diese Adresse im Browser oeffnen. Beenden mit Strg+C.
 echo.
-".venv\Scripts\python.exe" server.py
+".venv\Scripts\python.exe" -m backend.server
 pause

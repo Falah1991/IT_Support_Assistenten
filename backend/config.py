@@ -87,7 +87,9 @@ KATEGORIE_NAMEN = {
 }
 
 # Pfad zum Ordner mit den Markdown-Anleitungen
-WISSEN_ORDNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wissen")
+WISSEN_ORDNER = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wissen"
+)
 
 # Zuordnung von Kategorie zu Markdown-Datei
 WISSEN_DATEIEN = {

@@ -7,25 +7,31 @@ Temperatur 0 und fester Seed) und prüft beide Modi:
 - ohne_wissensbasis
 - mit_wissensbasis
 
-Schreibt alle Ergebnisse in results.csv und gibt am Ende eine übersichtliche
+Schreibt alle Ergebnisse in data/results.csv und gibt am Ende eine übersichtliche
 Konsolenzusammenfassung pro Modus aus.
 
 Aufruf:
-    python tests.py
-    python tests.py --modus beide
-    python tests.py --modus mit_wissensbasis
-    python tests.py --modus ohne_wissensbasis
+    python tests/tests.py
+    python tests/tests.py --modus beide
+    python tests/tests.py --modus mit_wissensbasis
+    python tests/tests.py --modus ohne_wissensbasis
 """
 
 import argparse
 import csv
 import os
-import config
-import llm
-import logik
+import sys
+from pathlib import Path
 
-EINGABE_CSV = "tests.csv"
-AUSGABE_CSV = "results.csv"
+TESTS_ORDNER = Path(__file__).resolve().parent
+PROJEKT_ORDNER = TESTS_ORDNER.parent
+if str(PROJEKT_ORDNER) not in sys.path:
+    sys.path.insert(0, str(PROJEKT_ORDNER))
+
+from backend import config, llm, logik
+
+EINGABE_CSV = TESTS_ORDNER / "tests.csv"
+AUSGABE_CSV = PROJEKT_ORDNER / "data" / "results.csv"
 
 ERGEBNIS_SPALTEN = [
     "id",
@@ -134,7 +140,8 @@ def fuehre_modus_aus(testfaelle, modus_name):
 
 
 def schreibe_results_csv(alle_zeilen, pfad=AUSGABE_CSV):
-    """Schreibt alle Testergebnisse in results.csv."""
+    """Schreibt alle Testergebnisse in data/results.csv."""
+    Path(pfad).parent.mkdir(parents=True, exist_ok=True)
     with open(pfad, "w", encoding="utf-8-sig", newline="") as datei:
         schreiber = csv.DictWriter(
             datei,

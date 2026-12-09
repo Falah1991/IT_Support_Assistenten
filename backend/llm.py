@@ -17,7 +17,7 @@ import json
 import re
 import time
 import requests
-import config
+from . import config
 
 
 class LLMFehler(Exception):

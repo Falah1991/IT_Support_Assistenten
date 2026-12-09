@@ -20,8 +20,7 @@ import asyncio
 import os
 import re
 import time
-import config
-import llm
+from . import config, llm
 
 
 def pruefe_eingabewarnung(nutzereingabe):

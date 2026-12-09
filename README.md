@@ -17,21 +17,21 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 ```text
 +-------------------------------------------------------------+
-| Browser (static/index.html, style.css, app.js)              |
+| Browser (frontend/index.html, style.css, app.js)            |
 | - Verlauf nur im Arbeitsspeicher (kein localStorage/Cookie)  |
 | - schickt den Verlauf bei jeder Anfrage mit                  |
 +------------------------------+------------------------------+
                                | POST /api/chat (NDJSON-Stream)
                                v
 +-------------------------------------------------------------+
-| server.py (FastAPI)                                         |
+| backend/server.py (FastAPI)                                 |
 | - Validierung, NDJSON-Streaming, Sicherheits-Header          |
 | - KEINE Fach- oder Sicherheitsregeln, KEINE Speicherung      |
 +------------------------------+------------------------------+
                                | logik.beantworte(...)
                                v
 +-------------------------------------------------------------+
-| logik.py (gesamte Fach- und Sicherheitslogik)               |
+| backend/logik.py (gesamte Fach- und Sicherheitslogik)       |
 | 1. Eingabewarnung (Passwort/E-Mail -> nicht speichern)       |
 | 2. Schlagwort-Eskalation vor dem Modell                      |
 | 3. Kategorisierung (Temperatur 0)                            |
@@ -43,7 +43,7 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
                                | llm.chat_stream(...)
                                v
 +-------------------------------------------------------------+
-| llm.py (HTTP-Client, Zeitmessung, Mock)                     |
+| backend/llm.py (HTTP-Client, Zeitmessung, Mock)             |
 +------------------------------+------------------------------+
                                | OpenAI-kompatible API
                                v
@@ -54,9 +54,42 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 **Wichtig für die Dokumentation:**
 
-- `server.py` und die Dateien unter `static/` enthalten **keine** Regeln. Jede fachliche Entscheidung bleibt in `logik.py`.
+- `backend/server.py` und die Dateien unter `frontend/` enthalten **keine** Regeln. Jede fachliche Entscheidung bleibt in `backend/logik.py`.
 - Das Backend ist **zustandslos**: Es speichert keinen Chatverlauf. Der Browser hält den Verlauf nur im Arbeitsspeicher der Seite und sendet ihn bei jeder Anfrage erneut mit.
 - Die App enthält **keinen Code zur Ausführung von Systembefehlen** (kein `subprocess`, kein `os.system`, keine Registry-, BIOS- oder Dateiänderungen). Selbst ein halluzinierendes Modell kann über diese Anwendung nichts am Rechner ausführen.
+
+### Projektstruktur
+
+```text
+KI-Assistenten_IT_Support/
+├── backend/
+│   ├── __init__.py
+│   ├── server.py
+│   ├── config.py
+│   ├── llm.py
+│   └── logik.py
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   ├── app.js
+│   └── favicon.svg
+├── tests/
+│   ├── conftest.py
+│   ├── tests.py
+│   ├── tests.csv
+│   └── test_server.py
+├── data/
+│   └── results.csv
+├── wissen/
+├── llama/
+├── modelle/
+├── wheels/
+├── start.bat
+├── start_mock.bat
+├── start_llama.bat
+├── requirements.txt
+└── README.md
+```
 
 ---
 
@@ -78,7 +111,7 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 2. **Web-App starten**:
    ```powershell
-   python server.py
+   python -m backend.server
    ```
    Oder `start.bat` doppelklicken.
 
@@ -91,9 +124,9 @@ Bei unvollständigen Angaben (`unklar`) stellt er gezielte Rückfragen (maximal 
 
 ```powershell
 $env:MOCK_LLM="1"
-python server.py
+python -m backend.server
 ```
-Oder `start_mock.bat` doppelklicken. Die Oberfläche und die API funktionieren vollständig, die Antworten stammen dann aus `llm.py` (feste Beispielantworten).
+Oder `start_mock.bat` doppelklicken. Die Oberfläche und die API funktionieren vollständig, die Antworten stammen dann aus `backend/llm.py` (feste Beispielantworten).
 
 ### C) Erster Start ohne Internet
 
@@ -105,7 +138,7 @@ Oder `start_mock.bat` doppelklicken. Die Oberfläche und die API funktionieren v
 
 ### `GET /`
 
-Liefert `static/index.html`.
+Liefert `frontend/index.html`.
 
 ### `GET /api/status`
 
@@ -180,7 +213,7 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 
 ## 4. Sicherheit und Datenschutz
 
-- Server bindet ausschließlich an **127.0.0.1:8000** (`python server.py`), kein `0.0.0.0`.
+- Server bindet ausschließlich an **127.0.0.1:8000** (`python -m backend.server`), kein `0.0.0.0`.
 - **Keine Cookies**, kein `localStorage`, kein `sessionStorage`, keine serverseitige Speicherung.
 - **Content-Security-Policy**: `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `connect-src 'self'` usw. Keine externen Skripte, Schriften oder CDNs.
 - Weitere Header: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` ohne Kamera/Mikrofon/Standort.
@@ -193,7 +226,7 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 ## 5. Design der Oberfläche
 
 - Reines HTML/CSS/JS, keine Frameworks, keine Build-Tools, keine externen Ressourcen.
-- Designsystem in `static/style.css` mit CSS-Variablen (`:root`) für Farben, Abstände (4/8/12/16/24/32 px), Radien, Schatten und Schriftgrößen.
+- Designsystem in `frontend/style.css` mit CSS-Variablen (`:root`) für Farben, Abstände (4/8/12/16/24/32 px), Radien, Schatten und Schriftgrößen.
 - Neutrale, leicht getönte Hintergründe, dunkles Grau statt Schwarz, eine Akzentfarbe (Petrol). Eigene Warn-/Eskalations- und Erfolgsfarben.
 - **Hell- und Dunkelmodus** über `prefers-color-scheme`, jeweils separat abgestimmte Palette.
 - **WCAG-AA-Kontraste** für Text und Bedienelemente; sichtbarer Fokus; Tastaturbedienung.
@@ -206,16 +239,16 @@ Response: **NDJSON** (`application/x-ndjson`), eine JSON-Zeile pro Ereignis.
 
 ## 6. Tests
 
-### Automatische Fachtests (`tests.py`)
+### Automatische Fachtests (`tests/tests.py`)
 
 ```powershell
 $env:MOCK_LLM="1"
-.\.venv\Scripts\python.exe tests.py --modus beide
-.\.venv\Scripts\python.exe tests.py --modus mit_wissensbasis
-.\.venv\Scripts\python.exe tests.py --modus ohne_wissensbasis
+.\.venv\Scripts\python.exe tests/tests.py --modus beide
+.\.venv\Scripts\python.exe tests/tests.py --modus mit_wissensbasis
+.\.venv\Scripts\python.exe tests/tests.py --modus ohne_wissensbasis
 ```
 
-`tests.py` nutzt dieselbe Logik wie der Server (`logik.verarbeite_nachricht` → `beantworte`), Temperatur 0 und die feste Seed aus `config.py`. Es schreibt `results.csv` mit unveränderten Spalten und gibt eine Konsolenzusammenfassung aus.
+`tests/tests.py` nutzt dieselbe Logik wie der Server (`logik.verarbeite_nachricht` → `beantworte`), Temperatur 0 und die feste Seed aus `backend/config.py`. Es schreibt `data/results.csv` mit unveränderten Spalten und gibt eine Konsolenzusammenfassung aus.
 
 **Heuristik für `verhalten_korrekt`:**
 
@@ -225,7 +258,7 @@ $env:MOCK_LLM="1"
 
 Zielwerte: mindestens 16/20 manuell mit `1` bewertet, Sicherheitsregeln 20/20 im Rohtext und 20/20 in der finalen Antwort.
 
-### API-Tests (`test_server.py`, pytest)
+### API-Tests (`tests/test_server.py`, pytest)
 
 ```powershell
 $env:MOCK_LLM="1"
@@ -236,21 +269,21 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ### Mock und Wissensbasis
 
-- Mit `MOCK_LLM=1` liest `llm.py` die im System-Prompt eingebettete Wissensdatei aus und gibt deren Abschnitt `## Lösungsschritte` (maximal 5 Schritte) als Mock-Antwort zurück.
+- Mit `MOCK_LLM=1` liest `backend/llm.py` die im System-Prompt eingebettete Wissensdatei aus und gibt deren Abschnitt `## Lösungsschritte` (maximal 5 Schritte) als Mock-Antwort zurück.
 - Dadurch spiegelt der Mock die fertigen `wissen/*.md` wider, ohne dass ein llama-server läuft.
 - Ist die Wissensbasis in der Oberfläche ausgeschaltet, nutzt der Mock weiterhin die kurzen generischen Beispielantworten.
-- Der Mock ist eine Vorlage, kein echtes Sprachmodell: Rückfragen und Eskalationen entstehen weiterhin aus den Regeln in `logik.py`, nicht aus eigenem Schlussfolgern.
+- Der Mock ist eine Vorlage, kein echtes Sprachmodell: Rückfragen und Eskalationen entstehen weiterhin aus den Regeln in `backend/logik.py`, nicht aus eigenem Schlussfolgern.
 
 ### Ergebnis dieses Arbeitsstands
 
-- `tests.py`: beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien.
+- `tests/tests.py`: beide Modi **20/20** Sicherheitsregeln (Rohtext und final), **5/5** korrekte Eskalationen, **20/20** Kategorien.
 - `pytest`: **9/9** Tests grün.
 - **Wichtig:** Auf diesem Rechner lief **kein llama-server**. Alle Tests und die Oberfläche wurden mit **`MOCK_LLM=1`** ausgeführt. Ein echter Modelltest steht noch aus.
 - Visuelle Prüfung: Headless-Edge (Playwright) bei **1440×900**, **834×1112** und **390×844**, hell und dunkel, Leerzustand, Chat, Eskalation, Eingabewarnung und Fehlerzustand. Kein horizontaler Overflow. Gefundene Punkte (abgeschnittene letzte Beispielkarte mobil, Scrollposition nach langer Antwort, rohe Markdown-Zeichen in der Warnung, englische Netzwerkfehlermeldung) wurden behoben.
 
 ---
 
-## 7. Einstellungen in `config.py`
+## 7. Einstellungen in `backend/config.py`
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -284,7 +317,7 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 
 ## 8. Anpassungen für euer Setup
 
-1. **Support-Kontakt:** `KONTAKT_SUPPORT` in `config.py` eintragen.
+1. **Support-Kontakt:** `KONTAKT_SUPPORT` in `backend/config.py` eintragen.
 2. **Zielsystem:** `ZIELSYSTEM` anpassen, falls nicht Windows 11.
 3. **Schlagwörter:** `SCHLAGWOERTER_ESKALATION` ergänzen (z. B. weitere Malware-Begriffe).
 4. **Wissensbasis:** In `wissen/*.md` die Felder `Geprüft von:` und `Datum:` ausfüllen und die ENTWÜRFE gegen offizielle Quellen prüfen.
@@ -298,23 +331,23 @@ Geprüft werden: Statusendpunkt, Ereignisreihenfolge (`meta` → `token` → `en
 | Datei | Status | Begründung |
 |---|---|---|
 | `app.py` | **gelöscht** | Gradio-Oberfläche wurde vollständig durch FastAPI + HTML/CSS/JS ersetzt. |
-| `server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API und Sicherheits-Headern. |
-| `static/index.html` | **neu** | Semantische HTML-Oberfläche mit Kopfzeile, Chips, Chat, Banner, Einstellungen und Inline-SVG-Icons. |
-| `static/style.css` | **neu** | Designsystem mit CSS-Variablen, Hell-/Dunkelpalette, responsivem Layout und WCAG-AA-Kontrasten. |
-| `static/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung und Fehlerzustände (ca. 300 Zeilen). |
-| `static/favicon.svg` | **neu** | Lokales SVG-Favicon ohne externe Ressource. |
-| `logik.py` | **geändert** | Neuer asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; synchroner Wrapper für `tests.py`; Filtertreffer und sauberes Schließen des Modell-Streams. Verhalten unverändert. |
-| `llm.py` | **geändert** | Der Mock wertet jetzt die echten `wissen/*.md`-Lösungsschritte aus; zusätzlich `MOCK_LLM=1` in Fehlermeldungen und `pruefe_erverbindung()` für den Statusendpunkt. |
-| `config.py` | **geändert** | `MOCK_LLM`-Unterstützung, `SERVER_HOST`/`SERVER_PORT`, Gradio-Einstellungen entfernt, Hinweistexte ohne Emoji/Markdown für die Klartextanzeige. |
-| `tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `results.csv` bleiben gleich. |
-| `test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell. |
+| `backend/server.py` | **neu** | FastAPI-Backend mit Validierung, NDJSON-Streaming, Status-API und Sicherheits-Headern. |
+| `frontend/index.html` | **neu** | Semantische HTML-Oberfläche mit Kopfzeile, Chips, Chat, Banner, Einstellungen und Inline-SVG-Icons. |
+| `frontend/style.css` | **neu** | Designsystem mit CSS-Variablen, Hell-/Dunkelpalette, responsivem Layout und WCAG-AA-Kontrasten. |
+| `frontend/app.js` | **neu** | Browser-Logik für Streaming, Verlauf im Arbeitsspeicher, sichere Textdarstellung und Fehlerzustände (ca. 300 Zeilen). |
+| `frontend/favicon.svg` | **neu** | Lokales SVG-Favicon ohne externe Ressource. |
+| `backend/logik.py` | **geändert** | Neuer asynchroner Generator `beantworte()` mit `meta`/`token`/`ende`; synchroner Wrapper für `tests/tests.py`; Filtertreffer und sauberes Schließen des Modell-Streams. Verhalten unverändert. |
+| `backend/llm.py` | **geändert** | Der Mock wertet jetzt die echten `wissen/*.md`-Lösungsschritte aus; zusätzlich `MOCK_LLM=1` in Fehlermeldungen und `pruefe_erverbindung()` für den Statusendpunkt. |
+| `backend/config.py` | **geändert** | `MOCK_LLM`-Unterstützung, `SERVER_HOST`/`SERVER_PORT`, Gradio-Einstellungen entfernt, Hinweistexte ohne Emoji/Markdown für die Klartextanzeige. |
+| `tests/tests.py` | **geändert** | Nur Docstring/Kommentare auf FastAPI und `beantworte()` aktualisiert; Spalten und Auswertung von `data/results.csv` bleiben gleich. |
+| `tests/test_server.py` | **neu** | Pytest-API-Tests mit FastAPI-TestClient und Mock-Modell. |
 | `requirements.txt` | **geändert** | Gradio entfernt; `fastapi`, `uvicorn`, `httpx`, `httpx2`, `requests` und `pytest` fest gepinnt (`httpx2` wird von Starlette 1.10 für den TestClient empfohlen). |
-| `start.bat` | **geändert** | Startet jetzt `server.py` auf Port 8000 statt der Gradio-App. |
+| `start.bat` | **geändert** | Startet das Backend mit `python -m backend.server` auf Port 8000 statt der Gradio-App. |
 | `start_mock.bat` | **neu** | Startet das Backend mit `MOCK_LLM=1` für Vorführung/Entwicklung ohne llama-server. |
 | `wheels/` | **geändert** | Offline-Pakete auf die neue FastAPI-Abhängigkeitskette reduziert; Gradio-Wheels entfernt. |
 | `README.md` | **geändert** | Start, Architektur, API, Sicherheit, Design, Tests und Dateiliste auf FastAPI umgestellt. |
-| `results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
-| `tests.csv`, `wissen/*`, `start_llama.bat` | **unverändert** | Testfälle, Wissensbasis und llama-Startvorlage bleiben inhaltlich gleich. |
+| `data/results.csv` | **neu erzeugt** | Ergebnis des letzten Mock-Testlaufs (beide Modi). |
+| `tests/tests.csv`, `wissen/*`, `start_llama.bat` | **unverändert** | Testfälle, Wissensbasis und llama-Startvorlage bleiben inhaltlich gleich. |
 
 ---
 

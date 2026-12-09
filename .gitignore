@@ -10,6 +10,9 @@ __pycache__/
 *.log
 mock_*tests*.txt
 
+# Generierte Laufzeit- und Testdaten
+data/
+
 # Große Binärdateien (llama-server und Modelle werden separat verteilt)
 llama/
 modelle/
